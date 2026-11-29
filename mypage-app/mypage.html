@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MY PAGE — AMP.</title>
+<meta name="description" content="AMP. 借り手専用マイページ。ご予約内容・保険・キーの受け取り案内。">
+<meta name="robots" content="noindex">
+<style>
+  :root{
+    --bg:#FFFFFF; --panel:#FAF9F6; --panel2:#F4F2ED;
+    --text:#141414; --sub:#6E6E6E; --faint:#A3A3A3;
+    --line:#E4E1D9; --line2:#CFCBC0;
+    --accent:#141414;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);
+    font-family:"Helvetica Neue",Helvetica,Arial,"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Yu Gothic",sans-serif;
+    font-weight:300;line-height:1.9;-webkit-font-smoothing:antialiased}
+  a{color:inherit}
+  ::selection{background:#141414;color:#FFFFFF}
+
+  /* ===== Header ===== */
+  header{display:flex;justify-content:space-between;align-items:center;
+    padding:22px 5vw;border-bottom:1px solid var(--line)}
+  .logo{font-size:19px;font-weight:300;letter-spacing:.34em;color:var(--text);text-decoration:none}
+  .hlabel{font-size:11px;letter-spacing:.32em;text-transform:uppercase;color:var(--sub)}
+  #auth-area{display:flex;gap:18px;align-items:center}
+  .text-btn{background:none;border:none;font:inherit;font-size:11px;letter-spacing:.22em;
+    text-transform:uppercase;color:var(--sub);cursor:pointer;padding:4px 0;border-bottom:1px solid transparent}
+  .text-btn:hover{color:var(--text);border-bottom-color:var(--text)}
+
+  /* ===== Preview badge ===== */
+  #preview-badge{display:none;background:var(--text);color:#fff;text-align:center;
+    font-size:11px;letter-spacing:.18em;padding:8px 12px}
+
+  /* ===== Layout ===== */
+  .wrap{max-width:720px;margin:0 auto;padding:56px 5vw 90px}
+  .slabel{font-size:11px;letter-spacing:.42em;text-transform:uppercase;color:var(--sub);margin-bottom:22px}
+  section.blk{margin-top:64px}
+  section.blk:first-of-type{margin-top:0}
+  .booking-block{margin-top:64px}
+  .booking-block:first-child{margin-top:0}
+
+  /* ===== Loading / Gate ===== */
+  #loading{padding:90px 5vw;text-align:center;color:var(--sub);font-size:13px;letter-spacing:.2em}
+  .gate-card{border:1px solid var(--line);padding:clamp(24px,5vw,40px);background:var(--bg)}
+  .gate-card p{font-size:14px;color:var(--sub);margin-bottom:20px}
+  /* ===== Sign-in form ===== */
+  .fld{margin-bottom:18px}
+  .fld label{display:block;font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--sub);margin-bottom:6px}
+  .fld input{width:100%;border:none;border-bottom:1px solid var(--line2);background:transparent;
+    font:inherit;font-size:16px;font-weight:400;padding:8px 2px;color:var(--text);border-radius:0}
+  .fld input:focus{outline:none;border-bottom-color:var(--text)}
+  .auth-btn{display:block;width:100%;margin-top:12px;padding:14px 20px;background:#fff;color:var(--text);
+    border:1px solid var(--text);font:inherit;font-size:13px;letter-spacing:.16em;cursor:pointer;transition:.25s}
+  .auth-btn:hover:not(:disabled){background:var(--text);color:#fff}
+  .auth-btn.primary{background:var(--text);color:#fff}
+  .auth-btn.primary:hover:not(:disabled){background:#fff;color:var(--text)}
+  .auth-btn:disabled{opacity:.45;cursor:default}
+  .auth-or{text-align:center;font-size:11px;letter-spacing:.24em;color:var(--faint);margin:26px 0 4px}
+  .auth-error{color:#A33327;font-size:13px;margin-top:16px;letter-spacing:.03em}
+
+  /* ===== Greeting ===== */
+  .greet{font-size:clamp(24px,6vw,32px);font-weight:200;letter-spacing:.1em;line-height:1.5}
+  .greet-sub{color:var(--sub);font-size:13px;margin-top:10px;letter-spacing:.04em}
+  .bno{display:inline-block;margin-bottom:22px;font-size:11px;letter-spacing:.26em;text-transform:uppercase;
+    border:1px solid var(--line2);padding:6px 14px;color:var(--sub)}
+  .bno b{color:var(--text);font-weight:400}
+
+  /* ===== Summary card ===== */
+  .card{border:1px solid var(--line);background:var(--bg);padding:clamp(24px,5vw,40px)}
+  dl.summary{border-top:1px solid var(--line)}
+  dl.summary .row{display:flex;justify-content:space-between;gap:16px;padding:15px 2px;border-bottom:1px solid var(--line);font-size:14px}
+  dl.summary dt{color:var(--sub);font-size:11px;letter-spacing:.24em;text-transform:uppercase;padding-top:3px;white-space:nowrap}
+  dl.summary dd{font-weight:400;letter-spacing:.05em;text-align:right}
+  dl.summary dd .yen{font-size:19px;font-weight:300}
+  @media(max-width:480px){
+    dl.summary .row{flex-direction:column;gap:2px}
+    dl.summary dd{text-align:left}
+  }
+  .pending-note{font-size:14px;color:var(--sub);letter-spacing:.03em}
+
+  /* ===== Insurance check / upload ===== */
+  .ins-status{font-size:14px;margin-top:18px;border-top:1px solid var(--line);padding-top:16px;letter-spacing:.03em}
+  .ins-status b{font-weight:500}
+  .ins-upload{margin-top:20px;border-top:1px solid var(--line);padding-top:18px}
+  .ins-upload input[type=file]{display:block;width:100%;font:inherit;font-size:13px;color:var(--sub);margin:10px 0 4px}
+  .ins-upload .auth-btn{margin-top:10px}
+  .ins-upload-msg{font-size:13px;color:var(--sub);margin-top:12px;letter-spacing:.03em}
+
+  /* ===== Status steps ===== */
+  .status{border:1px solid var(--line);padding:clamp(24px,5vw,40px)}
+  .steps{display:flex;list-style:none}
+  .steps li{flex:1;text-align:center;position:relative;padding-top:26px}
+  .steps li::before{content:"";position:absolute;top:5px;left:50%;transform:translateX(-50%);
+    width:11px;height:11px;border-radius:50%;background:#fff;border:1px solid var(--line2);z-index:2}
+  .steps li::after{content:"";position:absolute;top:10px;left:calc(-50% + 8px);right:calc(50% + 8px);height:1px;background:var(--line)}
+  .steps li:first-child::after{display:none}
+  .steps li.done::before{background:var(--accent);border-color:var(--accent)}
+  .steps li.done::after{background:var(--accent)}
+  .steps li.now::before{background:#fff;border:2px solid var(--accent);width:13px;height:13px;top:4px}
+  .steps li .s-name{font-size:12px;letter-spacing:.08em;color:var(--faint)}
+  .steps li .s-en{display:block;font-size:9px;letter-spacing:.22em;text-transform:uppercase;color:var(--faint);margin-top:2px}
+  .steps li.done .s-name,.steps li.now .s-name{color:var(--text);font-weight:400}
+  .steps li.now .s-name{border-bottom:1px solid var(--text);padding-bottom:2px}
+  @media(max-width:480px){.steps li .s-name{font-size:10.5px}.steps li .s-en{font-size:8px}}
+  .status-note{font-size:13px;color:var(--sub);margin-top:26px;border-top:1px solid var(--line);padding-top:18px}
+  .status-note b{color:var(--text);font-weight:400}
+
+  /* ===== Important notice ===== */
+  .notice{border:1.5px solid var(--accent);background:var(--panel);padding:clamp(24px,5vw,38px)}
+  .notice .n-title{font-size:16px;font-weight:400;letter-spacing:.16em;margin-bottom:6px}
+  .notice .n-en{font-size:10px;letter-spacing:.3em;text-transform:uppercase;color:var(--sub);margin-bottom:20px}
+  .notice ul{list-style:none}
+  .notice li{font-size:14px;padding:14px 0;border-top:1px solid var(--line2);letter-spacing:.03em}
+  .notice li:first-child{border-top:none;padding-top:2px}
+  .notice li b{font-weight:500}
+  .notice li .lead-in{display:block;font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--sub);margin-bottom:4px}
+  .dm-btn{display:inline-flex;align-items:center;gap:10px;margin-top:22px;border:1px solid var(--text);color:var(--text);
+    padding:13px 26px;font-size:13px;letter-spacing:.14em;text-decoration:none;transition:.25s;background:#fff}
+  .dm-btn:hover{background:var(--text);color:#fff}
+  .dm-btn svg{flex:none}
+
+  /* ===== Key box ===== */
+  .keybox{border:1px solid var(--line);background:var(--panel);padding:clamp(24px,5vw,40px)}
+  .keybox p{font-size:14px;color:var(--sub);letter-spacing:.03em}
+  .keybox p b{color:var(--text);font-weight:400}
+  .keybox .k-time{font-size:clamp(22px,5.4vw,30px);font-weight:200;letter-spacing:.08em;color:var(--text);margin:6px 0 14px}
+  .keybox .dm-btn{margin-top:0}
+
+  .fineprint{font-size:12px;color:var(--faint);margin-top:18px}
+  #api-note{display:none;border:1px solid var(--line2);background:var(--panel2);
+    padding:14px 18px;font-size:12.5px;color:var(--sub);margin-top:40px}
+
+  /* ===== Footer ===== */
+  footer{border-top:1px solid var(--line);padding:44px 5vw 56px;max-width:720px;margin:0 auto}
+  footer .flogo{font-size:15px;font-weight:300;letter-spacing:.34em;margin-bottom:10px}
+  footer p{color:var(--faint);font-size:11px;letter-spacing:.14em}
+  footer a{color:var(--sub)}
+</style>
+</head>
+<body>
+
+<div id="preview-badge">PREVIEW — モック表示中（認証APIが未設定のため、サンプルで表示しています）</div>
+
+<header>
+  <a class="logo" href="https://rffw9yjhkb-cmyk.github.io/amp/">AMP.</a>
+  <div id="auth-area"><span class="hlabel">My Page</span></div>
+</header>
+
+<!-- ローディング -->
+<div id="loading" style="display:none">LOADING…</div>
+
+<main class="wrap">
+
+  <!-- 未ログイン時：サインイン -->
+  <section class="blk" id="auth-gate" style="display:none">
+    <p class="slabel">Sign In — ログイン</p>
+    <div class="gate-card">
+      <p>ご予約内容の確認にはログインが必要です。ご登録の方法（パスキー／Facebook）でログインしてください。パスワードは不要です。</p>
+      <div id="signin-box">
+        <div class="fld">
+          <label for="su-name">お名前 — Name</label>
+          <input id="su-name" type="text" autocomplete="name" placeholder="山田 太郎">
+        </div>
+        <div class="fld">
+          <label for="su-email">メールアドレス — Email</label>
+          <input id="su-email" type="email" autocomplete="email" placeholder="you@example.com">
+        </div>
+        <button type="button" class="auth-btn primary" id="btn-register-passkey">パスキーで登録</button>
+        <p class="auth-or">登録済みの方</p>
+        <button type="button" class="auth-btn" id="btn-login-passkey">パスキーでログイン</button>
+        <button type="button" class="auth-btn" id="btn-login-facebook">Facebookでログイン</button>
+        <p class="auth-error" id="auth-error" style="display:none"></p>
+        <p class="fineprint">はじめての方は「お名前・メールアドレス＋パスキー」で登録が完了します（端末のFace ID・指紋認証などを使います）。Facebookアカウントでも登録・ログインできます。登録済みの方は、お名前・メールアドレスの入力は不要です。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ログイン後コンテンツ -->
+  <div id="content" style="display:none">
+
+    <section class="blk">
+      <p class="slabel">My Page — ご予約内容</p>
+      <h1 class="greet" id="greet-name">— 様</h1>
+      <p class="greet-sub">ご予約ありがとうございます。ご利用内容と当日のご案内をまとめました。</p>
+    </section>
+
+    <div id="bookings" style="margin-top:64px"></div>
+
+    <!-- 大切なお知らせ -->
+    <section class="blk">
+      <div class="notice">
+        <p class="n-title">大切なお知らせ</p>
+        <p class="n-en">Important — Please Read</p>
+        <ul>
+          <li>
+            <span class="lead-in">In Case of Trouble</span>
+            <b>事故・故障・トラブルが発生したら、保険会社へ連絡する前に、まずオーナーへご連絡ください。</b><br>
+            連絡先はInstagramのDMです。状況を確認のうえ、こちらから進め方をご案内します。
+          </li>
+          <li>
+            <span class="lead-in">Traffic Violations</span>
+            交通違反の<b>反則金・違反点数は、運転者ご本人の負担</b>です。違反があった場合は、速やかにオーナーへご報告ください。
+          </li>
+          <li>
+            <span class="lead-in">Return</span>
+            返却時は、<b>充電75%程度</b>を目安にご返却をお願いします（充電代は料金に含まれています）。
+          </li>
+        </ul>
+        <a class="dm-btn" href="https://ig.me/m/tesla_model3.chuo" target="_blank" rel="noopener"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="5.5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.6" cy="6.4" r="1.15" fill="currentColor" stroke="none"/></svg>オーナーにDMする（@tesla_model3.chuo）</a>
+      </div>
+    </section>
+
+    <p id="api-note">予約データとの連携は準備中です。ご予約内容の確認は、恐れ入りますがInstagramのDMでも受け付けています。</p>
+
+  </div>
+</main>
+
+<footer>
+  <p class="flogo">AMP.</p>
+  <p>お問い合わせは Instagram DM へ — <a href="https://ig.me/m/tesla_model3.chuo" target="_blank" rel="noopener">@tesla_model3.chuo</a></p>
+  <p style="margin-top:8px">Tesla Model 3 — Minato, Chuo-ku, Tokyo</p>
+</footer>
+
+<script src="assets/config.js"></script>
+<script src="assets/mock-data.js"></script>
+<script src="assets/auth-client.js"></script>
+<script src="assets/mypage.js"></script>
+</body>
+</html>
