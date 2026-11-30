@@ -20,9 +20,15 @@
      （POST /api/bookings/{no}/claim）で予約をアカウントへ紐付け、
      完了ステップ（ステップ5）へ進む。登録の実処理は
      wizard-auth.js の AmpAuth.registerMethod を使う。
-   - 本人確認（Stripe Identity）は「支払いの後」（オーナー決定）で、
-     セッション必須のため登録後の完了ステップ（とマイページ）から
-     開始する。完了ステップで本人確認が未完了なら案内とボタンを出す。
+   - 本人確認（Stripe Identity）はステップ2でお支払いと同じ画面に
+     置く（オーナー決定）：「Stripe 本人確認」「Stripe ご決済」の
+     2ボタンを上下に並べ、どちらからでも始められ、それぞれの状態
+     （未完了／確認中／完了）をその場に表示する。本人確認は
+     予約番号つき claim 認可でゲストのまま開始できる（サーバー側で
+     ゲスト名義に記録され、登録時の claim で本人へ付け替わる）。
+     保険ステップへ進む条件は支払い完了のみで、本人確認は
+     未完了でも進める。完了ステップとマイページの本人確認導線は
+     バックストップとして残す。
    - config.js の BOOKING_LIVE が false の間は完全に無効：
      ボタンは index.html の「準備中」表示・無効状態のままで、
      このモジュールは何もしない（DOMも書き換えない）。
@@ -181,13 +187,15 @@ window.AmpBooking = (function () {
     });
   }
 
-  /* 本人確認を開始する（セッション必須のため登録後に使う）。
-     成功時は Stripe のホスト型画面へ遷移する。 */
-  function startIdentity() {
+  /* 本人確認を開始する（セッション or 予約番号つき claim 認可）。
+     成功時は Stripe のホスト型画面へ遷移する。
+     draftStep は戻り先ステップの目印：ステップ2のボタンからは 2、
+     完了ステップのボタンからは 5（既定）を保存する。 */
+  function startIdentity(draftStep) {
     if (!live()) return Promise.resolve({ mode: "preparing" });
     return ensureBooking().then(function (r) {
       if (r.mode !== "ok") return r;
-      saveDraft(5);
+      saveDraft(draftStep || 5);
       return C.createIdentitySession(getBookingRef()).then(function (data) {
         if (data && data.url) { location.href = data.url; return { mode: "redirect" }; }
         return { mode: "error" };
@@ -199,8 +207,9 @@ window.AmpBooking = (function () {
   }
 
   /* Stripe から戻ったとき用：本人確認・支払いの最新状態を取得する。
-     本人確認はセッション必須のため、ゲスト時は取得できず null になる
-     （支払い状態は claim token 認可で取得できる）。 */
+     どちらも予約番号つきで、セッション or claim token 認可で
+     取得できる（ゲスト時は auth-client.js が X-Claim-Token を
+     自動付与する）。 */
   function refreshStatuses() {
     if (!live()) return Promise.resolve(null);
     var no = getBookingRef();
@@ -212,26 +221,108 @@ window.AmpBooking = (function () {
   }
 
   /* ==========================================================
-     ステップ2：お支払い（ゲストのまま。登録UIは出さない）
+     ステップ2：本人確認＋お支払い（ゲストのまま。登録UIは出さない）
      ========================================================== */
-  function setPaymentEnabled(v) {
+  var identityBtn = null;
+
+  function setStep2ButtonsEnabled(v) {
+    if (identityBtn) identityBtn.disabled = !v;
     if (paymentBtn) paymentBtn.disabled = !v;
   }
 
+  function setStatusText(id, text) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = text || "";
+    el.style.display = text ? "block" : "none";
+  }
+
+  /* 本人確認の状態表示（未完了／確認中／完了がその場で分かるように） */
+  function identityStatusText(st) {
+    if (!st) return "";
+    if (st.verified || st.status === "verified") return "本人確認：完了しています";
+    if (st.status === "processing") return "本人確認：確認中です（結果はこの画面とマイページに反映されます）";
+    return "本人確認：未完了です（この後、完了画面やマイページからでも手続きできます）";
+  }
+  function paymentStatusText(st) {
+    if (!st) return "";
+    if (st.paid) return "お支払い：完了しています";
+    return "お支払い：未完了です";
+  }
+
+  /* 取得した最新状態をステップ2の表示へ反映する。
+     完了済みのボタンは押せなくする（未完了側はそのまま押せる）。 */
+  function applyStep2Statuses(st) {
+    if (!st) return;
+    setStatusText("pay-identity-status", identityStatusText(st.identity));
+    setStatusText("pay-payment-status", paymentStatusText(st.payment));
+    if (identityBtn && st.identity && (st.identity.verified || st.identity.status === "verified")) {
+      identityBtn.disabled = true;
+    }
+    if (paymentBtn && st.payment && st.payment.paid) {
+      paymentBtn.disabled = true;
+    }
+  }
+
+  function refreshStep2Statuses() {
+    return refreshStatuses().then(function (st) {
+      applyStep2Statuses(st);
+      return st;
+    }).catch(function () { return null; });
+  }
+
+  /* 保険ステップへ進む（支払い完了が必須。本人確認は未完了でも
+     進める。未払いならその場に留まり、案内を出す）。 */
+  function proceedToInsurance() {
+    return refreshStatuses().then(function (st) {
+      applyStep2Statuses(st);
+      if (st && st.payment && st.payment.paid) {
+        if (typeof window.goStep3 === "function") window.goStep3();
+        return { mode: "ok" };
+      }
+      note("お支払いが完了していません。先に「Stripe ご決済」からお支払いください。本人確認は、この後でも手続きできます。");
+      return { mode: "unpaid" };
+    }).catch(function () {
+      note("お支払いの状態を確認できませんでした。通信環境をご確認のうえ、もう一度お試しください。");
+      return { mode: "error" };
+    });
+  }
+
+  /* 静的な「保険の手続きへ」（inline onclick）を、live のときだけ
+     支払いゲート付きのボタンに差し替える */
+  function gateInsuranceButton() {
+    var old = document.getElementById("btn-to-insurance");
+    if (!old || old.dataset.ampGated) return;
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.id = "btn-to-insurance";
+    btn.className = old.className;
+    btn.textContent = old.textContent;
+    btn.dataset.ampGated = "1";
+    btn.addEventListener("click", function () {
+      btn.disabled = true;
+      proceedToInsurance().then(function () { btn.disabled = false; });
+    });
+    old.replaceWith(btn);
+  }
+
   /* ステップ2に入ったときに index.html から呼ばれる。
-     仮予約を作成（ゲスト or ログイン中）して決済ボタンを有効化する。
-     登録は求めない。 */
+     仮予約を作成（ゲスト or ログイン中）して両ボタンを有効化し、
+     本人確認・支払いの状態表示を最新化する。登録は求めない。 */
   function preparePayment() {
     if (!live()) return Promise.resolve({ mode: "preparing" });
-    setPaymentEnabled(false);
+    setStep2ButtonsEnabled(false);
     return ensureBooking().then(function (r) {
-      if (r.mode === "ok") setPaymentEnabled(true);
+      if (r.mode === "ok") {
+        setStep2ButtonsEnabled(true);
+        return refreshStep2Statuses().then(function () { return r; });
+      }
       return r;
     });
   }
 
   /* BOOKING_LIVE のときだけ、ステップ2のダミーを実ボタンへ置き換える。
-     本人確認は支払いの後のため、このステップには決済ボタンだけを置く
+     上に「Stripe 本人確認」、下に「Stripe ご決済」の2ボタンを並べる
      （有効化は preparePayment が仮予約を作成してから行う）。 */
   function activatePaymentPane() {
     if (!live()) return;
@@ -253,9 +344,11 @@ window.AmpBooking = (function () {
       span.replaceWith(btn);
       return btn;
     };
-    paymentBtn = mk("btn-payment", "決済はこちら ▶︎", startPayment);
-    /* 決済は仮予約の作成が済むまで有効化しない */
-    setPaymentEnabled(false);
+    identityBtn = mk("btn-identity-step2", "Stripe 本人確認", function () { return startIdentity(2); });
+    paymentBtn = mk("btn-payment", "Stripe ご決済", startPayment);
+    /* 両ボタンとも仮予約の作成が済むまで有効化しない */
+    setStep2ButtonsEnabled(false);
+    gateInsuranceButton();
 
     var anchor = document.getElementById("btn-payment");
     if (anchor && anchor.parentNode && !document.getElementById("pay-note")) {
@@ -491,6 +584,8 @@ window.AmpBooking = (function () {
     startIdentity: startIdentity,
     startPayment: startPayment,
     refreshStatuses: refreshStatuses,
+    refreshStep2Statuses: refreshStep2Statuses,
+    proceedToInsurance: proceedToInsurance,
     onEnterPayment: preparePayment,
     onEnterRegister: prepareRegister,
     refreshIdentityGuidance: refreshIdentityGuidance
