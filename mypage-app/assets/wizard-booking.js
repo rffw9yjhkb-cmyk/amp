@@ -1,45 +1,39 @@
 /* ============================================================
-   AMP. 予約ウィザード — 登録・仮予約・お支払い・本人確認モジュール
+   AMP. 予約ウィザード — 仮予約・お支払い・登録・本人確認モジュール
    ------------------------------------------------------------
    ウィザードの構成（オーナー決定で変更）:
-     ステップ1: 日時（登録・保険プラン選択はここには無い）
-     ステップ2: 登録・お支払い ← 本モジュールが担当
+     ステップ1: 日時
+     ステップ2: お支払い（ゲストのまま） ← 本モジュールが担当
      ステップ3: 保険（プラン選択＋加入確認・スクショ判定表示）
-     ステップ4: 申し込み完了
+     ステップ4: 登録（マイページ登録） ← 本モジュールが担当
+     ステップ5: 申し込み完了（本人確認の案内＋マイページ導線）
 
    役割:
-   - ステップ2で初めてマイページ登録（パスキー / Facebook）を出す。
-     未ログインなら登録UIを表示し、登録完了後に仮予約
-     （POST /api/bookings）を作成して「お支払いへ進む」を有効化する。
-     ログイン済みなら登録UIは出さず、そのまま仮予約作成→支払いへ。
-     登録の実処理は wizard-auth.js の AmpAuth.registerMethod を使う。
-   - 「お支払いへ進む」を Worker の Stripe Checkout エンドポイント
-     （/api/bookings/{bookingNo}/checkout）へ接続する。
-   - 本人確認（Stripe Identity）は「支払いの後」（オーナー決定）。
-     支払い完了後（Checkout から戻ったタイミング）で本人確認が
-     未完了なら、保険ステップ（ステップ3）と完了画面（ステップ4）に
-     本人確認の案内とボタンを表示する。マイページの予約カードにも
-     同じ条件でボタンが出る（mypage.js）。
+   - ステップ2では登録を求めない。仮予約（POST /api/bookings）を
+     匿名（ゲスト）で作成し、Stripe Checkout で支払う。ゲスト作成時
+     サーバーが claim token を発行し、auth-client.js が
+     sessionStorage に保持する（その予約専用の認可トークン）。
+     ログイン済みの場合は従来どおり本人の予約として作成される。
+   - 保険ステップ（ステップ3）のアップロードは claim token 認可で
+     予約番号に紐付く（auth-client.js がヘッダーを自動付与）。
+   - 登録は最後（ステップ4）。登録完了後に claim
+     （POST /api/bookings/{no}/claim）で予約をアカウントへ紐付け、
+     完了ステップ（ステップ5）へ進む。登録の実処理は
+     wizard-auth.js の AmpAuth.registerMethod を使う。
+   - 本人確認（Stripe Identity）は「支払いの後」（オーナー決定）で、
+     セッション必須のため登録後の完了ステップ（とマイページ）から
+     開始する。完了ステップで本人確認が未完了なら案内とボタンを出す。
    - config.js の BOOKING_LIVE が false の間は完全に無効：
      ボタンは index.html の「準備中」表示・無効状態のままで、
      このモジュールは何もしない（DOMも書き換えない）。
-   - BOOKING_LIVE を true にすると、読み込み時にステップ2の
-     ダミーボタン（span）が実ボタンに置き換わり、「現在は準備中です」
-     の案内が隠れる。有効化の前提は Worker 側の STRIPE_API_KEY 登録と
-     migrations/0002_stripe.sql の適用（server/README.md 参照）。
    - 金額はサーバー側で再計算されるため、ここでは金額を一切送らない。
-   - 予約番号は、ステップ2で支払いを開始する前に、このモジュールが
-     POST /api/bookings で仮予約レコード（provisional）を作成して
-     setBookingRef() で保持する（sessionStorage にも保存し、Stripe
-     からの戻りでも使えるようにする）。サーバー側で同一内容の
-     仮予約は冪等に返されるため、再作成でも重複しない。仮予約の
-     入力は日時・開始時刻・利用時間のみで、保険プランは含まない
+   - 予約番号は sessionStorage（amp.booking.no）にも保存し、
+     Stripe からの戻りでも使えるようにする。仮予約の入力は
+     日時・開始時刻・利用時間のみで、保険プランは含まない
      （保険プランは支払い後の保険ステップで選ぶ）。
-   - 選択値（日付・開始時刻・利用時間）は index.html のウィザード状態
-     （グローバル変数 booking：ステップ1の確定処理で設定済み）から
-     取得し、無ければ DOM の選択要素（bk-time / bk-dur）と
-     calSelected にフォールバックする。どちらでも確定できない場合は
-     作成しない。
+   - Stripe へ遷移する前には予約ドラフト（選択内容＋予約番号＋
+     claim token＋現在ステップ）を wizard-auth.js の saveDraft で
+     保存し、戻り時に index.html の復元処理が使えるようにする。
 
    依存：config.js → auth-client.js → wizard-auth.js → 本モジュール
    の順に読み込むこと。
@@ -72,16 +66,24 @@ window.AmpBooking = (function () {
     try { bookingRef = sessionStorage.getItem(REF_KEY); } catch (e) { /* noop */ }
     return bookingRef;
   }
+  function getClaimToken() {
+    return (C && C.getClaimToken) ? C.getClaimToken() : null;
+  }
+  /* OAuth 戻りなど、ドラフトから予約番号と claim token を復元する */
+  function setClaimState(no, token) {
+    if (no) setBookingRef(no);
+    if (token && C && C.setClaimToken) C.setClaimToken(token);
+  }
 
   function note(text) {
-    /* ステップ2用と、本人確認欄（保険ステップ・完了画面）用の受け皿に書く */
-    ["step3-booking-note", "cf-identity-note", "ins-identity-note"].forEach(function (id) {
+    /* お支払いステップ用と、完了画面の本人確認欄用の受け皿に書く */
+    ["pay-note", "cf-identity-note"].forEach(function (id) {
       var el = document.getElementById(id);
       if (el) { el.textContent = text || ""; el.style.display = text ? "block" : "none"; }
     });
   }
-  function regNote3(text) {
-    var el = document.getElementById("step3-reg-note");
+  function regNote(text) {
+    var el = document.getElementById("step4-reg-note");
     if (el) { el.textContent = text || ""; el.style.display = text ? "block" : "none"; }
   }
 
@@ -110,7 +112,27 @@ window.AmpBooking = (function () {
     return sel ? (sel.date + "|" + sel.startTime + "|" + sel.durationHours) : null;
   }
 
-  /* 仮予約レコードを作成し、予約番号を保持する */
+  /* OAuth・Stripe 遷移前のドラフト（復元用）。
+     step は「戻った後に居るべきステップ」の目印：
+       3 = 支払い前（戻り後は保険ステップへ。遷移は handleReturn が判断）
+       4 = 登録ステップ（戻り後に登録ステップへ戻って claim する）
+       5 = 完了ステップ（本人確認からの戻り） */
+  function draftObject(step) {
+    var b = window.booking || {};
+    var d = {};
+    for (var k in b) { if (Object.prototype.hasOwnProperty.call(b, k)) d[k] = b[k]; }
+    d.bookingNo = getBookingRef();
+    d.claimToken = getClaimToken();
+    d.step = step;
+    return d;
+  }
+  function saveDraft(step) {
+    if (window.AmpAuth && AmpAuth.saveDraft) AmpAuth.saveDraft(draftObject(step));
+  }
+
+  /* 仮予約レコードを作成し、予約番号を保持する。
+     ゲスト作成ではサーバーが claim token を返し、auth-client.js が
+     sessionStorage に保持する（このモジュールは関与しない）。 */
   function createProvisional() {
     var sel = currentSelection();
     if (!sel) {
@@ -130,38 +152,17 @@ window.AmpBooking = (function () {
     });
   }
 
-  /* 支払い/本人確認の前提として、予約番号が使える状態にする。
+  /* 支払いの前提として、予約番号が使える状態にする。
      既存の予約番号が現在の選択と一致すれば再利用し、未作成なら
-     ログイン済みのときだけ仮予約を作成する。未ログインなら
-     登録UIのあるステップ2で登録を完了してもらう（ここでは作らない）。
-     戻り値: {mode:"ok", bookingNo} | {mode:"not-signed-in"} |
-             {mode:"no-booking"} | {mode:"error"} */
+     仮予約を作成する（ゲスト・ログイン中どちらでも作成できる）。
+     戻り値: {mode:"ok", bookingNo} | {mode:"no-booking"} | {mode:"error"} */
   function ensureBooking() {
     var sel = currentSelection();
     var no = getBookingRef();
     if (no && (!createdFor || !sel || createdFor === selectionKey(sel))) {
       return Promise.resolve({ mode: "ok", bookingNo: no });
     }
-    return C.me().then(function (user) {
-      if (user) return createProvisional();
-      note("お支払い・本人確認にはマイページ登録が必要です。「登録・お支払い」のステップで登録を完了してから、もう一度お試しください。");
-      return { mode: "not-signed-in" };
-    });
-  }
-
-  /* 本人確認を開始する。成功時は Stripe のホスト型画面へ遷移する。 */
-  function startIdentity() {
-    if (!live()) return Promise.resolve({ mode: "preparing" });
-    return ensureBooking().then(function (r) {
-      if (r.mode !== "ok") return r;
-      return C.createIdentitySession(getBookingRef()).then(function (data) {
-        if (data && data.url) { location.href = data.url; return { mode: "redirect" }; }
-        return { mode: "error" };
-      });
-    }).catch(function (e) {
-      note(C.friendlyError(e));
-      return { mode: "error" };
-    });
+    return createProvisional();
   }
 
   /* お支払いを開始する。成功時は Stripe Checkout へ遷移する。 */
@@ -169,6 +170,7 @@ window.AmpBooking = (function () {
     if (!live()) return Promise.resolve({ mode: "preparing" });
     return ensureBooking().then(function (r) {
       if (r.mode !== "ok") return r;
+      saveDraft(3);
       return C.createCheckoutSession(r.bookingNo).then(function (data) {
         if (data && data.url) { location.href = data.url; return { mode: "redirect" }; }
         return { mode: "error" };
@@ -179,7 +181,26 @@ window.AmpBooking = (function () {
     });
   }
 
-  /* Stripe から戻ったとき用：本人確認・支払いの最新状態を取得する */
+  /* 本人確認を開始する（セッション必須のため登録後に使う）。
+     成功時は Stripe のホスト型画面へ遷移する。 */
+  function startIdentity() {
+    if (!live()) return Promise.resolve({ mode: "preparing" });
+    return ensureBooking().then(function (r) {
+      if (r.mode !== "ok") return r;
+      saveDraft(5);
+      return C.createIdentitySession(getBookingRef()).then(function (data) {
+        if (data && data.url) { location.href = data.url; return { mode: "redirect" }; }
+        return { mode: "error" };
+      });
+    }).catch(function (e) {
+      note(C.friendlyError(e));
+      return { mode: "error" };
+    });
+  }
+
+  /* Stripe から戻ったとき用：本人確認・支払いの最新状態を取得する。
+     本人確認はセッション必須のため、ゲスト時は取得できず null になる
+     （支払い状態は claim token 認可で取得できる）。 */
   function refreshStatuses() {
     if (!live()) return Promise.resolve(null);
     var no = getBookingRef();
@@ -191,11 +212,63 @@ window.AmpBooking = (function () {
   }
 
   /* ==========================================================
-     ステップ2：マイページ登録UI（BOOKING_LIVE のときだけ注入）
+     ステップ2：お支払い（ゲストのまま。登録UIは出さない）
      ========================================================== */
   function setPaymentEnabled(v) {
     if (paymentBtn) paymentBtn.disabled = !v;
   }
+
+  /* ステップ2に入ったときに index.html から呼ばれる。
+     仮予約を作成（ゲスト or ログイン中）して決済ボタンを有効化する。
+     登録は求めない。 */
+  function preparePayment() {
+    if (!live()) return Promise.resolve({ mode: "preparing" });
+    setPaymentEnabled(false);
+    return ensureBooking().then(function (r) {
+      if (r.mode === "ok") setPaymentEnabled(true);
+      return r;
+    });
+  }
+
+  /* BOOKING_LIVE のときだけ、ステップ2のダミーを実ボタンへ置き換える。
+     本人確認は支払いの後のため、このステップには決済ボタンだけを置く
+     （有効化は preparePayment が仮予約を作成してから行う）。 */
+  function activatePaymentPane() {
+    if (!live()) return;
+    var noteBox = document.getElementById("pay-preparing-note");
+    if (noteBox) noteBox.style.display = "none";
+
+    var mk = function (spanId, label, handler) {
+      var span = document.getElementById(spanId);
+      if (!span) return null;
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.id = spanId;
+      btn.className = span.className;
+      btn.textContent = label;
+      btn.addEventListener("click", function () {
+        btn.disabled = true;
+        handler().then(function () { btn.disabled = false; });
+      });
+      span.replaceWith(btn);
+      return btn;
+    };
+    paymentBtn = mk("btn-payment", "決済はこちら ▶︎", startPayment);
+    /* 決済は仮予約の作成が済むまで有効化しない */
+    setPaymentEnabled(false);
+
+    var anchor = document.getElementById("btn-payment");
+    if (anchor && anchor.parentNode && !document.getElementById("pay-note")) {
+      var p = document.createElement("p");
+      p.id = "pay-note";
+      p.style.cssText = "font-size:13px;color:var(--sub);margin-top:12px;display:none";
+      anchor.parentNode.appendChild(p);
+    }
+  }
+
+  /* ==========================================================
+     ステップ4：マイページ登録（最後）＋ claim
+     ========================================================== */
   function setRegButtonsVisible(v) {
     ["btn-reg-passkey", "btn-reg-facebook"].forEach(function (id) {
       var b = document.getElementById(id);
@@ -213,12 +286,12 @@ window.AmpBooking = (function () {
   }
   function setRegUiSignedIn() {
     setRegButtonsVisible(false);
-    var done = document.getElementById("step3-reg-done");
+    var done = document.getElementById("step4-reg-done");
     if (done) done.style.display = "";
   }
   function setRegUiSignedOut() {
     setRegButtonsVisible(true);
-    var done = document.getElementById("step3-reg-done");
+    var done = document.getElementById("step4-reg-done");
     if (done) done.style.display = "none";
   }
   function markMethods(user) {
@@ -227,87 +300,94 @@ window.AmpBooking = (function () {
     if (user.facebookLinked) window.markRegDone("facebook");
   }
 
-  function buildRegBlock(beforeNode) {
-    if (document.getElementById("step3-reg")) return;
-    var paySpan = document.getElementById("btn-payment");
-    var anchor = beforeNode || (paySpan && paySpan.parentNode);
-    if (!anchor || !anchor.parentNode) return;
-    var box = document.createElement("div");
-    box.id = "step3-reg";
+  function buildRegBlock() {
+    var box = document.getElementById("step4-reg");
+    if (!box || box.dataset.ampBuilt) return;
+    box.dataset.ampBuilt = "1";
     box.style.marginTop = "22px";
     box.innerHTML =
-      '<p id="step3-reg-done" style="display:none;font-size:13px;color:var(--text)">マイページ登録は完了しています。</p>' +
+      '<p id="step4-reg-done" style="display:none;font-size:13px;color:var(--text)">マイページ登録は完了しています。</p>' +
       '<p><button type="button" class="btn-main" id="btn-reg-passkey">パスキーで登録する</button></p>' +
       '<p style="margin-top:12px"><button type="button" class="btn-main" id="btn-reg-facebook">Facebookで登録する</button></p>' +
-      '<p id="step3-reg-note" style="font-size:13px;color:var(--sub);margin-top:12px;display:none"></p>';
-    anchor.parentNode.insertBefore(box, anchor);
+      '<p id="step4-reg-note" style="font-size:13px;color:var(--sub);margin-top:12px;display:none"></p>';
     var pk = box.querySelector("#btn-reg-passkey");
     var fb = box.querySelector("#btn-reg-facebook");
-    if (pk) pk.addEventListener("click", function () { startStep3Registration("passkey"); });
-    if (fb) fb.addEventListener("click", function () { startStep3Registration("facebook"); });
+    if (pk) pk.addEventListener("click", function () { startRegistration("passkey"); });
+    if (fb) fb.addEventListener("click", function () { startRegistration("facebook"); });
   }
 
-  /* 登録が完了したら、仮予約を作成して支払いを有効化する */
-  function afterRegistered() {
-    setRegUiSignedIn();
-    regNote3("");
-    return ensureBooking().then(function (r) {
-      if (r.mode === "ok") setPaymentEnabled(true);
-      return r;
+  /* 登録済みになったら claim して完了ステップへ進む。
+     claim token が無い（＝予約が最初から本人のもの）場合も、
+     claim API が冪等に成功を返すため同じ経路でよい。 */
+  function claimAndFinish() {
+    var no = getBookingRef();
+    if (!no) {
+      if (typeof window.goStep === "function") window.goStep(5);
+      return Promise.resolve({ mode: "no-booking" });
+    }
+    return C.claimBooking(no).then(function () {
+      regNote("");
+      if (typeof window.goStep === "function") window.goStep(5);
+      return { mode: "claimed" };
+    }).catch(function (e) {
+      regNote(C.friendlyError(e) + " お手数ですが、もう一度お試しください。");
+      return { mode: "error" };
     });
   }
 
-  function handleStep3RegResult(res) {
+  function handleRegResult(res) {
     if (!res) return;
     if (res.methods) {
       if (res.methods.passkey && typeof window.markRegDone === "function") window.markRegDone("passkey");
       if (res.methods.facebook && typeof window.markRegDone === "function") window.markRegDone("facebook");
     }
     if (res.mode === "signup-completed" || res.mode === "passkey-added" || res.mode === "already-signed-in") {
-      afterRegistered();
+      setRegUiSignedIn();
+      claimAndFinish();
     } else if (res.mode === "facebook-redirect") {
-      /* OAuth へ遷移中。そのままページを離れる */
+      /* OAuth へ遷移中。そのままページを離れる（戻りは復元処理が担当） */
     } else if (res.mode === "facebook-unavailable") {
-      regNote3("Facebook登録は現在準備中のためご利用いただけません。パスキーでの登録をお願いします。");
+      regNote("Facebook登録は現在準備中のためご利用いただけません。パスキーでの登録をお願いします。");
     } else if (res.mode === "deferred") {
-      regNote3("お支払いにはマイページ登録が必要です。登録を完了してからお支払いへお進みください。");
+      regNote("申し込みの完了にはマイページ登録が必要です。登録を完了してからお進みください。");
     } else {
-      regNote3("マイページ登録を完了できませんでした。もう一度お試しください。");
+      regNote("マイページ登録を完了できませんでした。もう一度お試しください。");
     }
   }
 
-  /* ステップ2の登録ボタンから呼ばれる。実処理は wizard-auth.js。 */
-  function startStep3Registration(key) {
+  /* ステップ4の登録ボタンから呼ばれる。実処理は wizard-auth.js。
+     ドラフトには予約番号・claim token・現在ステップ（4）を含め、
+     Facebook OAuth の往復から登録ステップへ戻れるようにする。 */
+  function startRegistration(key) {
     if (!window.AmpAuth || typeof window.AmpAuth.registerMethod !== "function") {
-      regNote3("登録を開始できませんでした。通信環境をご確認のうえ、もう一度お試しください。");
+      regNote("登録を開始できませんでした。通信環境をご確認のうえ、もう一度お試しください。");
       return Promise.resolve({ mode: "error" });
     }
     setRegButtonsEnabled(false);
-    return window.AmpAuth.registerMethod(key, window.booking || {}).then(function (res) {
+    return window.AmpAuth.registerMethod(key, draftObject(4)).then(function (res) {
       setRegButtonsEnabled(true);
-      handleStep3RegResult(res);
+      handleRegResult(res);
       return res;
     }).catch(function () {
       setRegButtonsEnabled(true);
-      regNote3("マイページ登録を完了できませんでした。もう一度お試しください。");
+      regNote("マイページ登録を完了できませんでした。もう一度お試しください。");
       return { mode: "error" };
     });
   }
 
-  /* ステップ2に入ったときに index.html から呼ばれる。
-     ログイン済みなら登録UIを出さず仮予約を作成して支払いを有効化し、
-     未ログインなら登録UIを出し、支払いは無効のままにする。 */
-  function preparePayment() {
+  /* ステップ4に入ったときに index.html から呼ばれる。
+     ログイン済みなら登録UIを出さず、そのまま claim して完了へ。
+     未ログインなら登録UIを出す。 */
+  function prepareRegister() {
     if (!live()) return Promise.resolve({ mode: "preparing" });
-    setPaymentEnabled(false);
+    var prep = document.getElementById("step4-preparing-note");
+    if (prep) prep.style.display = "none";
+    buildRegBlock();
     return C.me().then(function (user) {
       if (user) {
         markMethods(user);
         setRegUiSignedIn();
-        return ensureBooking().then(function (r) {
-          if (r.mode === "ok") setPaymentEnabled(true);
-          return r;
-        });
+        return claimAndFinish();
       }
       setRegUiSignedOut();
       return { mode: "not-signed-in" };
@@ -317,74 +397,18 @@ window.AmpBooking = (function () {
     });
   }
 
-  /* BOOKING_LIVE のときだけ、ステップ2のダミーを実ボタンへ置き換え、
-     登録UIを注入する。本人確認は支払いの後のため、このステップでは
-     本人確認ボタンを出さず、お支払いボタンだけを置く（有効化は
-     preparePayment / 登録完了後に行う）。 */
-  function activatePaymentPane() {
-    if (!live()) return;
-    var noteBox = document.getElementById("step3-preparing-note");
-    if (noteBox) noteBox.style.display = "none";
-
-    /* 本人確認ボタン（ダミー）はこのステップでは非表示にする */
-    var idSpan = document.getElementById("btn-identity");
-    var idWrap = null;
-    if (idSpan) {
-      idSpan.style.display = "none";
-      idWrap = idSpan.parentNode;
-      if (idWrap && idWrap.tagName === "P") idWrap.style.display = "none";
-    }
-
-    /* 登録UIは本人確認ダミーの直前に差し込む */
-    buildRegBlock(idWrap && idWrap.tagName === "P" ? idWrap : null);
-
-    var mk = function (spanId, label, handler) {
-      var span = document.getElementById(spanId);
-      if (!span) return;
-      var btn = document.createElement("button");
-      btn.type = "button";
-      btn.id = spanId;
-      btn.className = span.className;
-      btn.textContent = label;
-      btn.addEventListener("click", function () {
-        btn.disabled = true;
-        handler().then(function () { btn.disabled = false; });
-      });
-      span.replaceWith(btn);
-      return btn;
-    };
-    paymentBtn = mk("btn-payment", "お支払いへ進む", startPayment) || null;
-    /* 支払いは「登録完了＋仮予約作成」が済むまで有効化しない */
-    setPaymentEnabled(false);
-
-    var anchor = document.getElementById("btn-payment");
-    if (anchor && anchor.parentNode) {
-      if (!document.getElementById("step3-order-note")) {
-        var guide = document.createElement("p");
-        guide.id = "step3-order-note";
-        guide.style.cssText = "font-size:13px;color:var(--sub);margin-top:12px";
-        guide.textContent = "お支払い完了後に本人確認（免許証）へ進みます。お支払いが終わると、次の「保険」ステップと完了画面、マイページから本人確認ができます。";
-        anchor.parentNode.appendChild(guide);
-      }
-      if (!document.getElementById("step3-booking-note")) {
-        var p = document.createElement("p");
-        p.id = "step3-booking-note";
-        p.style.cssText = "font-size:13px;color:var(--sub);margin-top:12px;display:none";
-        anchor.parentNode.appendChild(p);
-      }
-    }
-  }
-
   /* ==========================================================
-     本人確認の案内（支払い完了後：保険ステップ＋完了画面）
+     本人確認の案内（支払い完了後：完了ステップ）
      ========================================================== */
-  function fillIdentityGuidance(boxId, textId, btnId, paid, identity) {
-    var box = document.getElementById(boxId);
+  function applyIdentityGuidance(st) {
+    var box = document.getElementById("cf-identity");
     if (!box) return;
+    var paid = !!(st && st.payment && st.payment.paid);
     if (!paid) { box.style.display = "none"; return; }
+    var identity = st && st.identity;
     var verified = !!(identity && identity.verified);
-    var text = document.getElementById(textId);
-    var btn = document.getElementById(btnId);
+    var text = document.getElementById("cf-identity-text");
+    var btn = document.getElementById("cf-identity-btn");
     if (verified) {
       if (text) text.textContent = "お支払いと本人確認が完了しています。";
       if (btn) btn.style.display = "none";
@@ -393,21 +417,10 @@ window.AmpBooking = (function () {
       if (btn) btn.style.display = "";
     }
     box.style.display = "";
-  }
-
-  /* 支払い・本人確認の最新状態を、保険ステップと完了画面の
-     本人確認欄の両方へ反映する（未払いなら両方とも出さない）。 */
-  function applyIdentityGuidance(st) {
-    var paid = !!(st && st.payment && st.payment.paid);
-    var identity = st && st.identity;
-    fillIdentityGuidance("ins-identity", "ins-identity-text", "ins-identity-btn", paid, identity);
-    fillIdentityGuidance("cf-identity", "cf-identity-text", "cf-identity-btn", paid, identity);
-    if (paid) {
-      /* 完了画面の仮の番号を、実際の予約番号で直す */
-      var no = getBookingRef();
-      var cfNo = document.getElementById("cf-no");
-      if (no && cfNo) cfNo.textContent = no;
-    }
+    /* 完了画面の仮の番号を、実際の予約番号で直す */
+    var no = getBookingRef();
+    var cfNo = document.getElementById("cf-no");
+    if (no && cfNo) cfNo.textContent = no;
   }
 
   function refreshIdentityGuidance() {
@@ -418,15 +431,10 @@ window.AmpBooking = (function () {
     }).catch(function () { return null; });
   }
 
-  /* 互換用：完了画面の本人確認欄だけを「支払い済み」前提で埋める */
-  function showCompletionIdentity(identity) {
-    applyIdentityGuidance({ payment: { paid: true }, identity: identity });
-  }
-
   /* Checkout の success 戻り（?checkout=success&booking=...）を検知し、
-     支払い状態を確認して、paid なら「保険」ステップ（ステップ3）へ進め、
-     本人確認の案内を反映する。本人確認から戻った場合も同じURLで
-     戻るため、そのときは verified 表示に切り替わる。 */
+     支払い状態を確認して、paid なら「保険」ステップ（ステップ3）へ
+     進める。処理後はURLから checkout パラメータを取り除く
+     （本人確認からの戻りで再発火させないため）。 */
   function handleReturn() {
     if (!live()) return;
     var qs;
@@ -437,21 +445,26 @@ window.AmpBooking = (function () {
     setBookingRef(no);
     refreshStatuses().then(function (st) {
       if (!st || !st.payment || !st.payment.paid) return;
-      if (typeof window.goStep === "function") window.goStep(3);
+      try {
+        var u = new URL(location.href);
+        u.searchParams.delete("checkout");
+        u.searchParams.delete("booking");
+        history.replaceState(null, "", u.toString());
+      } catch (e) { /* URLを直せなくても遷移は続ける */ }
+      if (typeof window.goStep3 === "function") window.goStep3();
+      else if (typeof window.goStep === "function") window.goStep(3);
       applyIdentityGuidance(st);
     }).catch(function () { /* 確認できなくても画面は壊さない */ });
   }
 
-  /* 本人確認ボタンの配線（保険ステップ・完了画面の両方） */
+  /* 本人確認ボタンの配線（完了ステップ） */
   function wireIdentityButtons() {
-    ["cf-identity-btn", "ins-identity-btn"].forEach(function (id) {
-      var btn = document.getElementById(id);
-      if (!btn || btn.dataset.ampWired) return;
-      btn.dataset.ampWired = "1";
-      btn.addEventListener("click", function () {
-        btn.disabled = true;
-        startIdentity().then(function () { btn.disabled = false; });
-      });
+    var btn = document.getElementById("cf-identity-btn");
+    if (!btn || btn.dataset.ampWired) return;
+    btn.dataset.ampWired = "1";
+    btn.addEventListener("click", function () {
+      btn.disabled = true;
+      startIdentity().then(function () { btn.disabled = false; });
     });
   }
 
@@ -473,10 +486,13 @@ window.AmpBooking = (function () {
     live: live,
     setBookingRef: setBookingRef,
     getBookingRef: getBookingRef,
+    setClaimState: setClaimState,
+    getClaimToken: getClaimToken,
     startIdentity: startIdentity,
     startPayment: startPayment,
     refreshStatuses: refreshStatuses,
     onEnterPayment: preparePayment,
+    onEnterRegister: prepareRegister,
     refreshIdentityGuidance: refreshIdentityGuidance
   };
 })();
