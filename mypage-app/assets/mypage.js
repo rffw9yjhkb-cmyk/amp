@@ -104,6 +104,16 @@
          stepsHtml(b.status) +
          '<p class="status-note">' + v.note + "</p></div></section>";
 
+    /* 本人確認（お支払い済み・本人確認未完了のときだけ導線を出す。
+       判定はサーバーの progress 要約に基づく） */
+    if (!MOCK && b.progress && b.progress.payment === "paid" && b.progress.identity === "unverified") {
+      h += '<section class="blk"><p class="slabel">Identity — 本人確認</p><div class="card">' +
+        '<p class="pending-note">お支払いが完了しています。ご利用には、運転免許証による本人確認が必要です（スマートフォンで免許証を撮影するだけ、通常1〜3分ほどで終わります）。</p>' +
+        '<button type="button" class="auth-btn" data-identity-btn="' + esc(b.bookingNo) + '">本人確認をする</button>' +
+        '<p class="ins-upload-msg" data-identity-msg="' + esc(b.bookingNo) + '"></p>' +
+        "</div></section>";
+    }
+
     /* 保険情報 */
     h += '<section class="blk"><p class="slabel">Insurance — 保険情報</p><div class="card">';
     if (b.insurance) {
@@ -241,6 +251,55 @@
     });
   }
 
+  /* 本人確認ボタンの配線（支払い済み・未確認の予約だけ描画される） */
+  function wireIdentityButtons(bookings) {
+    (bookings || []).forEach(function (b) {
+      var btn = document.querySelector('[data-identity-btn="' + b.bookingNo + '"]');
+      if (!btn) return;
+      var msg = document.querySelector('[data-identity-msg="' + b.bookingNo + '"]');
+      btn.addEventListener("click", function () {
+        btn.disabled = true;
+        if (msg) msg.textContent = "本人確認の画面へ移動します…";
+        C.createIdentitySession(b.bookingNo).then(function (data) {
+          if (data && data.url) { location.href = data.url; return; }
+          if (msg) msg.textContent = "本人確認を開始できませんでした。もう一度お試しください。";
+          btn.disabled = false;
+        }).catch(function (e) {
+          if (msg) msg.textContent = C.friendlyError(e);
+          btn.disabled = false;
+        });
+      });
+    });
+  }
+
+  /* 予約一覧の描画と各種配線をまとめて行う */
+  function renderAll(userName, bookings) {
+    renderBookings(userName, bookings);
+    wireInsuranceUploads(bookings);
+    wireIdentityButtons(bookings);
+    refreshInsuranceStatuses(bookings);
+  }
+
+  /* 本人確認から戻った直後はサーバー側の保存状態が古いことがあるため、
+     支払い済み・未確認の予約は identity/status で最新化し、
+     verified になったら一覧を取り直してボタンを消す（1回だけ）。 */
+  var identitySyncDone = false;
+  function syncIdentityStatuses(userName, bookings) {
+    if (identitySyncDone || !C.identityStatus) return;
+    var targets = (bookings || []).filter(function (b) {
+      return b.progress && b.progress.payment === "paid" && b.progress.identity === "unverified";
+    });
+    if (!targets.length) return;
+    identitySyncDone = true;
+    Promise.all(targets.map(function (b) {
+      return C.identityStatus(b.bookingNo).catch(function () { return null; });
+    })).then(function (results) {
+      var anyVerified = results.some(function (r) { return r && r.verified; });
+      if (!anyVerified) return;
+      return C.myBookings().then(function (fresh) { renderAll(userName, fresh); });
+    }).catch(function () { /* 同期できなくても画面は壊さない */ });
+  }
+
   function renderBookings(userName, bookings) {
     el("greet-name").textContent = userName ? userName + " 様" : "ゲスト 様";
     var wrap = el("bookings");
@@ -365,9 +424,8 @@
     });
 
     C.myBookings().then(function (bookings) {
-      renderBookings(user.name, bookings);
-      wireInsuranceUploads(bookings);
-      refreshInsuranceStatuses(bookings);
+      renderAll(user.name, bookings);
+      syncIdentityStatuses(user.name, bookings);
     }).catch(function () {
       renderBookings(user.name, []);
       el("api-note").style.display = "";
