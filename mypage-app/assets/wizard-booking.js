@@ -21,14 +21,16 @@
      完了ステップ（ステップ5）へ進む。登録の実処理は
      wizard-auth.js の AmpAuth.registerMethod を使う。
    - 本人確認（Stripe Identity）はステップ2でお支払いと同じ画面に
-     置く（オーナー決定）：「Stripe 本人確認」「Stripe ご決済」の
-     2ボタンを上下に並べ、どちらからでも始められ、それぞれの状態
-     （未完了／確認中／完了）をその場に表示する。本人確認は
+     置く（オーナー決定）：公式ロゴ入りの「本人確認」「ご決済」の
+     2ボタンを上下に並べ、どちらからでも始められる。本人確認は
      予約番号つき claim 認可でゲストのまま開始できる（サーバー側で
      ゲスト名義に記録され、登録時の claim で本人へ付け替わる）。
-     保険ステップへ進む条件は支払い完了のみで、本人確認は
-     未完了でも進める。完了ステップとマイページの本人確認導線は
-     バックストップとして残す。
+     進行ゲートは置かない（オーナー決定）：仮予約が作成できていれば、
+     支払い・本人確認・保険が未完了でも登録ステップまで進める。
+     ステップ2にステータス文・注意文は出さず、完了したかどうかは
+     ボタンのラベル末尾の「（完了）」と無効化だけで示す。
+     未完了分は完了ステップとマイページで案内する（マイページには
+     お支払い・本人確認・保険アップロードの導線が揃っている）。
    - config.js の BOOKING_LIVE が false の間は完全に無効：
      ボタンは index.html の「準備中」表示・無効状態のままで、
      このモジュールは何もしない（DOMも書き換えない）。
@@ -82,11 +84,10 @@ window.AmpBooking = (function () {
   }
 
   function note(text) {
-    /* お支払いステップ用と、完了画面の本人確認欄用の受け皿に書く */
-    ["pay-note", "cf-identity-note"].forEach(function (id) {
-      var el = document.getElementById(id);
-      if (el) { el.textContent = text || ""; el.style.display = text ? "block" : "none"; }
-    });
+    /* 完了画面の本人確認欄用の受け皿にだけ書く
+       （ステップ2にはステータス文・注意文を出さない：オーナー決定） */
+    var el = document.getElementById("cf-identity-note");
+    if (el) { el.textContent = text || ""; el.style.display = text ? "block" : "none"; }
   }
   function regNote(text) {
     var el = document.getElementById("step4-reg-note");
@@ -230,37 +231,25 @@ window.AmpBooking = (function () {
     if (paymentBtn) paymentBtn.disabled = !v;
   }
 
-  function setStatusText(id, text) {
-    var el = document.getElementById(id);
-    if (!el) return;
-    el.textContent = text || "";
-    el.style.display = text ? "block" : "none";
+  /* 完了したボタンは、ラベル末尾に「（完了）」を付けて無効化する。
+     それ以外のステータス表示はステップ2に出さない（オーナー決定）。
+     ボタンは mk() が「ロゴ画像＋ラベル span」で組み立てるため、
+     ラベルの書き換えは span 側だけに行い、ロゴはそのまま残す。 */
+  function markBtnDone(btn, label) {
+    if (!btn) return;
+    btn.disabled = true;
+    if (btn._labelEl) btn._labelEl.textContent = label + "（完了）";
   }
 
-  /* 本人確認の状態表示（未完了／確認中／完了がその場で分かるように） */
-  function identityStatusText(st) {
-    if (!st) return "";
-    if (st.verified || st.status === "verified") return "本人確認：完了しています";
-    if (st.status === "processing") return "本人確認：確認中です（結果はこの画面とマイページに反映されます）";
-    return "本人確認：未完了です（この後、完了画面やマイページからでも手続きできます）";
-  }
-  function paymentStatusText(st) {
-    if (!st) return "";
-    if (st.paid) return "お支払い：完了しています";
-    return "お支払い：未完了です";
-  }
-
-  /* 取得した最新状態をステップ2の表示へ反映する。
-     完了済みのボタンは押せなくする（未完了側はそのまま押せる）。 */
+  /* 取得した最新状態をステップ2のボタンへ反映する。
+     完了済みだけを「（完了）」＋無効化し、未完了側は何も表示しない。 */
   function applyStep2Statuses(st) {
     if (!st) return;
-    setStatusText("pay-identity-status", identityStatusText(st.identity));
-    setStatusText("pay-payment-status", paymentStatusText(st.payment));
-    if (identityBtn && st.identity && (st.identity.verified || st.identity.status === "verified")) {
-      identityBtn.disabled = true;
+    if (st.identity && (st.identity.verified || st.identity.status === "verified")) {
+      markBtnDone(identityBtn, "本人確認");
     }
-    if (paymentBtn && st.payment && st.payment.paid) {
-      paymentBtn.disabled = true;
+    if (st.payment && st.payment.paid) {
+      markBtnDone(paymentBtn, "ご決済");
     }
   }
 
@@ -271,25 +260,21 @@ window.AmpBooking = (function () {
     }).catch(function () { return null; });
   }
 
-  /* 保険ステップへ進む（支払い完了が必須。本人確認は未完了でも
-     進める。未払いならその場に留まり、案内を出す）。 */
+  /* 保険ステップへ進む（ゲートなし：オーナー決定）。
+     仮予約が作成できていれば、支払い・本人確認が未完了でも進める。
+     仮予約が作れなかった場合のみ、その場に留まる。 */
   function proceedToInsurance() {
-    return refreshStatuses().then(function (st) {
-      applyStep2Statuses(st);
-      if (st && st.payment && st.payment.paid) {
+    return ensureBooking().then(function (r) {
+      if (r.mode === "ok") {
         if (typeof window.goStep3 === "function") window.goStep3();
         return { mode: "ok" };
       }
-      note("お支払いが完了していません。先に「Stripe ご決済」からお支払いください。本人確認は、この後でも手続きできます。");
-      return { mode: "unpaid" };
-    }).catch(function () {
-      note("お支払いの状態を確認できませんでした。通信環境をご確認のうえ、もう一度お試しください。");
-      return { mode: "error" };
+      return r;
     });
   }
 
   /* 静的な「保険の手続きへ」（inline onclick）を、live のときだけ
-     支払いゲート付きのボタンに差し替える */
+     仮予約の確保を挟むボタンに差し替える（進行ゲートは無い） */
   function gateInsuranceButton() {
     var old = document.getElementById("btn-to-insurance");
     if (!old || old.dataset.ampGated) return;
@@ -322,7 +307,10 @@ window.AmpBooking = (function () {
   }
 
   /* BOOKING_LIVE のときだけ、ステップ2のダミーを実ボタンへ置き換える。
-     上に「Stripe 本人確認」、下に「Stripe ご決済」の2ボタンを並べる
+     上に「本人確認」、下に「ご決済」の2ボタンを並べる。どちらも
+     Stripe 公式ロゴ（stripe-logo.svg、無加工）＋ラベルの専用
+     スタイル（.stripe-btn：白背景＋境界線）で、ロゴがワードマーク
+     自体のためラベルに "Stripe" の文字は重ねない
      （有効化は preparePayment が仮予約を作成してから行う）。 */
   function activatePaymentPane() {
     if (!live()) return;
@@ -336,7 +324,15 @@ window.AmpBooking = (function () {
       btn.type = "button";
       btn.id = spanId;
       btn.className = span.className;
-      btn.textContent = label;
+      var img = document.createElement("img");
+      img.className = "stripe-logo";
+      img.src = "stripe-logo.svg";
+      img.alt = "Stripe";
+      var labelEl = document.createElement("span");
+      labelEl.textContent = label;
+      btn.appendChild(img);
+      btn.appendChild(labelEl);
+      btn._labelEl = labelEl;
       btn.addEventListener("click", function () {
         btn.disabled = true;
         handler().then(function () { btn.disabled = false; });
@@ -344,19 +340,11 @@ window.AmpBooking = (function () {
       span.replaceWith(btn);
       return btn;
     };
-    identityBtn = mk("btn-identity-step2", "Stripe 本人確認", function () { return startIdentity(2); });
-    paymentBtn = mk("btn-payment", "Stripe ご決済", startPayment);
+    identityBtn = mk("btn-identity-step2", "本人確認", function () { return startIdentity(2); });
+    paymentBtn = mk("btn-payment", "ご決済", startPayment);
     /* 両ボタンとも仮予約の作成が済むまで有効化しない */
     setStep2ButtonsEnabled(false);
     gateInsuranceButton();
-
-    var anchor = document.getElementById("btn-payment");
-    if (anchor && anchor.parentNode && !document.getElementById("pay-note")) {
-      var p = document.createElement("p");
-      p.id = "pay-note";
-      p.style.cssText = "font-size:13px;color:var(--sub);margin-top:12px;display:none";
-      anchor.parentNode.appendChild(p);
-    }
   }
 
   /* ==========================================================
@@ -491,23 +479,36 @@ window.AmpBooking = (function () {
   }
 
   /* ==========================================================
-     本人確認の案内（支払い完了後：完了ステップ）
+     完了ステップの案内（未完了項目＋本人確認導線）
+     ------------------------------------------------------------
+     進行ゲートを置かないため、支払い・本人確認・保険が未完了の
+     まま完了ステップに来ることがある。その場合は未完了の項目を
+     簡潔に示し、マイページで続きができる旨を案内する。
+     本人確認ボタンは未確認なら（支払い状態によらず）出す。
      ========================================================== */
+  function insurancePending() {
+    var b = window.booking || {};
+    return !(b.plan && b.insuranceUploaded);
+  }
+
   function applyIdentityGuidance(st) {
     var box = document.getElementById("cf-identity");
     if (!box) return;
     var paid = !!(st && st.payment && st.payment.paid);
-    if (!paid) { box.style.display = "none"; return; }
     var identity = st && st.identity;
-    var verified = !!(identity && identity.verified);
+    var verified = !!(identity && (identity.verified || identity.status === "verified"));
+    var pending = [];
+    if (!paid) pending.push("お支払い");
+    if (!verified) pending.push("本人確認");
+    if (insurancePending()) pending.push("保険の手続き");
     var text = document.getElementById("cf-identity-text");
     var btn = document.getElementById("cf-identity-btn");
-    if (verified) {
-      if (text) text.textContent = "お支払いと本人確認が完了しています。";
+    if (!pending.length) {
+      if (text) text.textContent = "お支払い・本人確認・保険の手続きは、すべて完了しています。";
       if (btn) btn.style.display = "none";
     } else {
-      if (text) text.textContent = "お支払いが完了しました。続いて、運転免許証による本人確認をお願いします（スマートフォンで免許証を撮影するだけ、通常1〜3分ほどで終わります）。";
-      if (btn) btn.style.display = "";
+      if (text) text.textContent = "未完了の手続きがあります（" + pending.join("・") + "）。マイページから続きの手続きができます。";
+      if (btn) btn.style.display = verified ? "none" : "";
     }
     box.style.display = "";
     /* 完了画面の仮の番号を、実際の予約番号で直す */
