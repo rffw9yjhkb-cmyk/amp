@@ -173,6 +173,10 @@
   table.cmp .cmp-sub{display:block;font-size:11px;color:var(--faint);margin-top:2px;letter-spacing:.02em}
   table.cmp .cmp-sub.big{font-size:13px;color:var(--sub);margin-top:0}
   table.cmp td.ng{color:#777}
+  table.cmp tr.key td{background:var(--panel);color:var(--text);font-weight:600;font-size:15px}
+  table.cmp tr.key td:first-child{color:var(--text)}
+  table.cmp tr.key td.ng{color:var(--text)}
+  table.cmp tr.key .cmp-sub.big{color:var(--text);font-weight:600}
   #plan-notice{display:none;border:none;border-top:1px solid var(--line2);background:transparent;padding:20px 0 0;margin:4px 0 18px}
   #plan-notice .w-title{font-size:15px;font-weight:700;letter-spacing:.1em;margin-bottom:8px}
   #plan-notice p{font-size:13.5px;color:var(--sub);line-height:1.85}
@@ -469,8 +473,8 @@
         <table class="cmp">
           <tr><th></th><th>お手軽</th><th>基本</th><th>安心<span style="display:block;width:fit-content;margin:5px auto 0;font-size:9px;letter-spacing:.22em;border:1px solid var(--text);padding:2px 7px">BEST</span></th></tr>
           <tr><td>相手への賠償<span class="cmp-sub">対人・対物</span></td><td>○<span class="cmp-sub">無制限</span></td><td>○<span class="cmp-sub">無制限</span></td><td>○<span class="cmp-sub">無制限</span></td></tr>
-          <tr><td>車同士の事故による<span class="cmp-sub big">車体の損害</span></td><td class="ng">✕</td><td>○</td><td>○</td></tr>
-          <tr><td>単独事故による<span class="cmp-sub big">車体の損害</span></td><td class="ng">✕</td><td class="ng">✕</td><td>○</td></tr>
+          <tr class="key"><td>車同士の事故による<span class="cmp-sub big">車体の損害</span></td><td class="ng">✕</td><td>○</td><td>○</td></tr>
+          <tr class="key"><td>単独事故による<span class="cmp-sub big">車体の損害</span></td><td class="ng">✕</td><td class="ng">✕</td><td>○</td></tr>
           <tr><td>ケガの補償<span class="cmp-sub">搭乗者傷害など</span></td><td>○</td><td>○</td><td>○</td></tr>
           <tr><td>ロードサービス</td><td>○</td><td>○</td><td>○</td></tr>
           <tr><td>車両補償の上限</td><td class="ng">—<span class="cmp-sub">補償なし</span></td><td>300万円</td><td>300万円</td></tr>
@@ -482,10 +486,6 @@
             <span class="p-name">お手軽プラン</span>
             <span class="p-price">12時間 ¥750 / 24時間 ¥950</span>
           </div>
-          <ul>
-            <li>対人・対物賠償：無制限</li>
-            <li>車両補償：なし</li>
-          </ul>
         </div>
 
         <div id="plan-kihon" class="plan-opt" onclick="selectPlan('kihon')">
@@ -493,11 +493,6 @@
             <span class="p-name">基本プラン</span>
             <span class="p-price">12時間 ¥1,100 / 24時間 ¥1,350</span>
           </div>
-          <ul>
-            <li>対人・対物賠償：無制限</li>
-            <li>車両補償：上限300万円・免責15万円</li>
-            <li>単独事故の車の損害：補償されません</li>
-          </ul>
         </div>
 
         <div id="plan-anshin" class="plan-opt" onclick="selectPlan('anshin')">
@@ -505,11 +500,6 @@
             <span class="p-name">安心プラン<span class="badge" id="anshin-badge">Recommended</span></span>
             <span class="p-price">12時間 ¥3,000 / 24時間 ¥3,750</span>
           </div>
-          <ul>
-            <li>対人・対物賠償：無制限</li>
-            <li>車両補償：上限300万円・免責15万円</li>
-            <li>単独事故の車の損害：補償されます</li>
-          </ul>
         </div>
 
         <div id="plan-other" class="plan-opt" onclick="selectPlan('other')">
@@ -517,10 +507,6 @@
             <span class="p-name">その他のワンデー保険</span>
             <span class="p-price">保険料は保険会社により異なります</span>
           </div>
-          <ul>
-            <li>ちょいのり保険など、PayPayほけん以外で加入される方</li>
-            <li>補償内容は、ご加入の保険の内容に準じます</li>
-          </ul>
         </div>
 
         <div id="plan-notice">
