@@ -169,6 +169,21 @@ window.AmpAuthClient = (function () {
     return api("/bookings/me").then(function (d) { return d.bookings || []; });
   }
 
+  /* 仮予約レコードを作成する（ウィザードのステップ3用）。
+     送るのは選択内容（日付・開始時刻・利用時間）だけで、金額は
+     サーバー側で再計算される。同一内容の仮予約が既にあれば
+     サーバーがそれを返す（冪等）。戻り値: { bookingNo, priceJPY, status } */
+  function createBooking(selection) {
+    return api("/api/bookings", {
+      method: "POST",
+      body: {
+        date: selection.date,
+        startTime: selection.startTime,
+        durationHours: selection.durationHours
+      }
+    });
+  }
+
   return {
     configured: configured,
     registerWithPasskey: registerWithPasskey,
@@ -178,6 +193,7 @@ window.AmpAuthClient = (function () {
     me: me,
     signOut: signOut,
     myBookings: myBookings,
+    createBooking: createBooking,
     uploadInsurance: function (dataUrl, bookingRef) {
       return api("/api/insurance", { method: "POST", body: { image: dataUrl, bookingRef: bookingRef || null } });
     },
@@ -188,6 +204,31 @@ window.AmpAuthClient = (function () {
     /* 自分のアップロードの判定ステータス一覧（マイページ表示用） */
     myInsurance: function () {
       return api("/api/insurance/mine").then(function (d) { return d.uploads || []; });
+    },
+    /* Stripe 本人確認セッションを作成する（戻り値の url へ遷移して本人確認を行う）。
+       Worker に STRIPE_API_KEY 未設定の間は 503（code: stripe_not_configured）。 */
+    createIdentitySession: function (bookingRef) {
+      return api("/api/identity/session", {
+        method: "POST",
+        body: { bookingRef: bookingRef || null, returnTo: location.href }
+      });
+    },
+    /* 本人確認の最新状態を取得する（Stripe から再取得され DB に反映される） */
+    identityStatus: function (bookingRef) {
+      var q = bookingRef ? ("?bookingRef=" + encodeURIComponent(bookingRef)) : "";
+      return api("/api/identity/status" + q);
+    },
+    /* 予約の Checkout セッションを作成する（金額はサーバー側で再計算される。
+       戻り値の url へ遷移して支払う） */
+    createCheckoutSession: function (bookingNo) {
+      return api("/api/bookings/" + encodeURIComponent(bookingNo) + "/checkout", {
+        method: "POST",
+        body: { returnTo: location.href }
+      });
+    },
+    /* 予約の支払い状態を取得する（Stripe から再取得され DB に反映される） */
+    paymentStatus: function (bookingNo) {
+      return api("/api/bookings/" + encodeURIComponent(bookingNo) + "/payment-status");
     },
     friendlyError: friendlyError
   };
