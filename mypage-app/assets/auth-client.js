@@ -17,6 +17,7 @@ window.AmpAuthClient = (function () {
 
   var cfg = window.AMP_CONFIG || {};
   var TOKEN_KEY = "amp.session.token";
+  var CLAIM_KEY = "amp.booking.claim";
   var SWB_URL = "https://cdn.jsdelivr.net/npm/@simplewebauthn/browser@13.3.0/dist/bundle/index.umd.min.js";
   var swbPromise = null;
 
@@ -35,11 +36,27 @@ window.AmpAuthClient = (function () {
     } catch (e) { /* 保存できなくても Cookie セッションで継続できる */ }
   }
 
+  /* ゲスト予約の claim token（予約番号と対で、その予約にだけ効く）。
+     ゲストで仮予約を作ったときにサーバーから受け取り、sessionStorage
+     に保持する。以後の API 呼び出しでは X-Claim-Token ヘッダーで
+     自動的に送る（URLには載せない）。claim 完了後は破棄する。 */
+  function getClaimToken() {
+    try { return sessionStorage.getItem(CLAIM_KEY); } catch (e) { return null; }
+  }
+  function setClaimToken(t) {
+    try {
+      if (t) { sessionStorage.setItem(CLAIM_KEY, t); }
+      else { sessionStorage.removeItem(CLAIM_KEY); }
+    } catch (e) { /* 保存できなくてもメモリ上のフローで継続できる */ }
+  }
+
   function api(path, opts) {
     opts = opts || {};
     var headers = {};
     var token = getToken();
     if (token) headers["Authorization"] = "Bearer " + token;
+    var claim = getClaimToken();
+    if (claim) headers["X-Claim-Token"] = claim;
     var init = {
       method: opts.method || "GET",
       headers: headers,
@@ -172,10 +189,14 @@ window.AmpAuthClient = (function () {
     return api("/bookings/me").then(function (d) { return d.bookings || []; });
   }
 
-  /* 仮予約レコードを作成する（ウィザードのステップ3用）。
+  /* 仮予約レコードを作成する（ウィザードのお支払いステップ用）。
      送るのは選択内容（日付・開始時刻・利用時間）だけで、金額は
-     サーバー側で再計算される。同一内容の仮予約が既にあれば
-     サーバーがそれを返す（冪等）。戻り値: { bookingNo, priceJPY, status } */
+     サーバー側で再計算される。ログイン中は本人の予約として作られ、
+     同一内容の仮予約が既にあればサーバーがそれを返す（冪等）。
+     未ログイン（ゲスト）の場合はゲスト予約になり、レスポンスの
+     claimToken を sessionStorage に保持する（その予約専用の
+     認可トークン。登録ステップの claim で使う）。
+     戻り値: { bookingNo, priceJPY, status, claimToken? } */
   function createBooking(selection) {
     return api("/api/bookings", {
       method: "POST",
@@ -184,6 +205,21 @@ window.AmpAuthClient = (function () {
         startTime: selection.startTime,
         durationHours: selection.durationHours
       }
+    }).then(function (data) {
+      if (data && data.claimToken) setClaimToken(data.claimToken);
+      return data;
+    });
+  }
+
+  /* ゲスト予約をログイン中ユーザーへ紐付ける（登録ステップの最後）。
+     成功したら claim token は失効するため、ローカル保持分も破棄する。 */
+  function claimBooking(bookingNo) {
+    return api("/api/bookings/" + encodeURIComponent(bookingNo) + "/claim", {
+      method: "POST",
+      body: { claimToken: getClaimToken() || null }
+    }).then(function (data) {
+      setClaimToken(null);
+      return data;
     });
   }
 
@@ -197,6 +233,9 @@ window.AmpAuthClient = (function () {
     signOut: signOut,
     myBookings: myBookings,
     createBooking: createBooking,
+    claimBooking: claimBooking,
+    getClaimToken: getClaimToken,
+    setClaimToken: setClaimToken,
     uploadInsurance: function (dataUrl, bookingRef) {
       return api("/api/insurance", { method: "POST", body: { image: dataUrl, bookingRef: bookingRef || null } });
     },
@@ -204,9 +243,12 @@ window.AmpAuthClient = (function () {
     uploadInsuranceBatch: function (dataUrls, bookingRef) {
       return api("/api/insurance", { method: "POST", body: { images: dataUrls, bookingRef: bookingRef || null } });
     },
-    /* 自分のアップロードの判定ステータス一覧（マイページ表示用） */
-    myInsurance: function () {
-      return api("/api/insurance/mine").then(function (d) { return d.uploads || []; });
+    /* 自分のアップロードの判定ステータス一覧（マイページ表示用）。
+       ゲスト時は bookingRef を渡すと、その予約に紐付く分が
+       claim token 認可で返る（ヘッダーは api() が自動付与）。 */
+    myInsurance: function (bookingRef) {
+      var q = bookingRef ? ("?bookingRef=" + encodeURIComponent(bookingRef)) : "";
+      return api("/api/insurance/mine" + q).then(function (d) { return d.uploads || []; });
     },
     /* Stripe 本人確認セッションを作成する（戻り値の url へ遷移して本人確認を行う）。
        Worker に STRIPE_API_KEY 未設定の間は 503（code: stripe_not_configured）。 */
@@ -222,11 +264,15 @@ window.AmpAuthClient = (function () {
       return api("/api/identity/status" + q);
     },
     /* 予約の Checkout セッションを作成する（金額はサーバー側で再計算される。
-       戻り値の url へ遷移して支払う） */
+       戻り値の url へ遷移して支払う）。ゲスト時は claim token を
+       ヘッダー（api() が自動付与）とボディの両方で送る。 */
     createCheckoutSession: function (bookingNo) {
+      var body = { returnTo: location.href };
+      var claim = getClaimToken();
+      if (claim) body.claimToken = claim;
       return api("/api/bookings/" + encodeURIComponent(bookingNo) + "/checkout", {
         method: "POST",
-        body: { returnTo: location.href }
+        body: body
       });
     },
     /* 予約の支払い状態を取得する（Stripe から再取得され DB に反映される） */
