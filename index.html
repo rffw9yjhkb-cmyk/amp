@@ -301,8 +301,8 @@
       <div class="step-row rv">
         <p class="snum">02</p>
         <div>
-          <h4>マイページ登録とお支払い（レンタカー分）＝仮予約</h4>
-          <p>あなた専用のマイページ登録（パスキー／Facebook）を行い、レンタカー料金をクレジットカード（Stripe）でお支払いいただきます。運転免許証によるご本人様確認（Stripe Identity）は、お支払い完了後に行います。保険料はPayPayアプリで別途お支払いいただきます。この時点では「仮予約」で、お申し込み後の保険の画像確認が完了すると「確定予約」になります。</p>
+          <h4>お支払い（レンタカー分）＝仮予約</h4>
+          <p>レンタカー料金をクレジットカード（Stripe）でお支払いいただきます。運転免許証によるご本人様確認（Stripe Identity）は、お支払い完了後に行います。保険料はPayPayアプリで別途お支払いいただきます。あなた専用のマイページ登録（パスキー／Facebook）は最後にお願いしています。この時点では「仮予約」で、お申し込み後の保険の画像確認が完了すると「確定予約」になります。</p>
         </div>
       </div>
       <div class="step-row rv">
@@ -374,9 +374,10 @@
     <div class="wizard">
       <div class="progress">
         <div id="prog-1" class="on"><span class="pnum">1</span><span class="plabel">日時</span></div>
-        <div id="prog-2"><span class="pnum">2</span><span class="plabel">登録・お支払い</span></div>
+        <div id="prog-2"><span class="pnum">2</span><span class="plabel">お支払い</span></div>
         <div id="prog-3"><span class="pnum">3</span><span class="plabel">保険</span></div>
-        <div id="prog-4"><span class="pnum">4</span><span class="plabel">申し込み完了</span></div>
+        <div id="prog-4"><span class="pnum">4</span><span class="plabel">登録</span></div>
+        <div id="prog-5"><span class="pnum">5</span><span class="plabel">申し込み完了</span></div>
       </div>
       <p id="reg-note" style="display:none;color:var(--sub);font-size:13px;margin-bottom:14px;line-height:1.9"></p>
 
@@ -419,35 +420,34 @@
         </div>
         <p class="err" id="err-1">日時が選択されていません。</p>
         <div class="btn-row">
-          <button class="btn-main" onclick="goStep2()">マイページ登録・お支払いへ</button>
+          <button class="btn-main" onclick="goStep2()">お支払いへ</button>
         </div>
       </div>
 
-      <!-- Step 2：登録・お支払い -->
+      <!-- Step 2：お支払い（ゲストのまま。登録は最後のステップ） -->
       <div class="pane" id="pane-2">
         <h3>お支払い（レンタカー分）</h3>
         <p style="color:var(--sub);font-size:13px;margin-bottom:18px">このステップが完了した時点では<b style="color:var(--text)">「仮予約」</b>です。お申し込みのあと、保険の画像確認が完了すると<b style="color:var(--text)">「確定予約」</b>になります。</p>
-        <p style="color:var(--sub);font-size:13px;margin-bottom:18px">ご予約にはマイページ登録（無料）が必要です。お名前（ニックネーム可）だけで登録できます（メールアドレスは不要です）。すでに登録済みの方は、そのままお支払いへ進めます。</p>
-        <dl class="summary" style="margin-bottom:26px">
+        <dl class="summary" style="margin-bottom:8px">
           <div class="row"><dt>Date</dt><dd id="id-date">—</dd></div>
-          <div class="row"><dt>Price</dt><dd id="id-price">—</dd></div>
-          <div class="row"><dt>Insurance</dt><dd id="id-ins">—</dd></div>
+          <div class="row"><dt>お支払い金額（車両料金）</dt><dd id="id-price">—</dd></div>
         </dl>
+        <p class="fineprint" style="margin-bottom:22px">お支払い金額は車両料金のみです。保険料は含まれていません（次のステップで、PayPayアプリなどから別途お支払いください）。</p>
         <p style="font-size:14px;color:var(--sub)">
-          安全なご利用のため、クレジットカードでのお支払い（Stripe）と、運転免許証によるご本人様確認（Stripe Identity）をお願いしています。まずはお支払いをお願いします。ここでお支払いいただくのはレンタカー料金のみです（保険料は次のステップで、PayPayアプリから別途お支払いください）。お支払い完了後に本人確認（免許証）へ進みます。お支払いが完了すると、次の保険の手続きへ進めます。
+          安全なご利用のため、<br>
+          ・クレジットカードでのお支払い（Stripe）<br>
+          ・運転免許証によるご本人様確認（Stripe Identity）<br>
+          をお願いしています。
         </p>
         <p style="font-size:13px;color:var(--sub);margin-top:12px">
-          本人確認はお支払いの後で、スマートフォンで免許証を撮影するだけです。書類の自動判定が基本なので、通常は<b style="color:var(--text)">1〜3分ほど</b>で終わります（写真が不鮮明な場合など、まれに確認に1〜2営業日かかることがあります）。
+          まずはお支払いをお願いします。本人確認はお支払い完了後にお願いするもので、スマートフォンで免許証を撮影するだけです。書類の自動判定が基本なので、通常は<b style="color:var(--text)">1〜3分ほど</b>で終わります（写真が不鮮明な場合など、まれに確認に1〜2営業日かかることがあります）。マイページ登録は最後のステップでお願いします。
         </p>
-        <div class="warnbox" id="step3-preparing-note" style="margin-top:20px">
+        <div class="warnbox" id="pay-preparing-note" style="margin-top:20px">
           <p class="w-title">現在は準備中です</p>
           <p>ご本人様確認・決済の受付開始までは、InstagramのDMでご案内しています。開始後は、この画面からそのままお手続きいただけます。</p>
         </div>
         <p style="margin-top:22px">
-          <span class="btn-main" id="btn-identity" style="opacity:.45;pointer-events:none">ご本人様確認をはじめる（準備中）</span>
-        </p>
-        <p style="margin-top:14px">
-          <span class="btn-main" id="btn-payment" style="opacity:.45;pointer-events:none">お支払いへ進む（準備中）</span>
+          <span class="btn-main" id="btn-payment" style="opacity:.45;pointer-events:none">決済はこちら ▶︎（準備中）</span>
         </p>
         <div class="btn-row">
           <button class="btn-ghost" onclick="goStep(1)">戻る</button>
@@ -458,14 +458,6 @@
       <!-- Step 3：保険（プラン選択＋加入確認） -->
       <div class="pane" id="pane-3">
         <h3>保険プランの選択と加入確認</h3>
-        <!-- 本人確認（支払い完了後に wizard-booking.js が表示する） -->
-        <div id="ins-identity" style="display:none;margin-bottom:26px">
-          <p id="ins-identity-text" style="color:var(--text);font-size:14px;line-height:1.9"></p>
-          <p style="margin-top:14px">
-            <button class="btn-main" type="button" id="ins-identity-btn">本人確認をする（免許証）</button>
-          </p>
-          <p id="ins-identity-note" style="font-size:13px;color:var(--sub);margin-top:12px;display:none"></p>
-        </div>
         <p style="color:var(--sub);font-size:13px;margin-bottom:22px">
           ご利用には、ワンデー保険への加入が必要です。PayPayユーザーなら1分で有効化可能な「あんしんドライブ」を推奨していますが、その他のワンデー保険でもご利用いただけます。
           相手への賠償（対人・対物）は<b style="color:var(--text)">全プラン無制限</b>です。プランで違うのは「車そのものの補償」だけです。まず比較表で違いをご確認ください。
@@ -586,7 +578,7 @@
           この内容で加入できているかを、スクリーンショットで確認します。まだ加入していない方は、上の内容で加入してください。
         </p>
         <p style="font-size:14px;color:var(--sub);margin-top:20px">
-          加入が完了したら、<b style="color:var(--text)">ご本人様のお名前</b>・<b style="color:var(--text)">車両ナンバー</b>・<b style="color:var(--text)">保険期間</b>が表示された画面のスクリーンショットを、下のボタンからアップロードしてください。内容を確認でき次第、予約成立となります。
+          加入が完了したら、<b style="color:var(--text)">ご本人様のお名前</b>・<b style="color:var(--text)">車両ナンバー</b>・<b style="color:var(--text)">保険期間</b>が表示された画面のスクリーンショットを、下のボタンからアップロードしてください。内容の確認と、次のマイページ登録が完了次第、予約成立となります。
         </p>
         <div style="margin-top:18px">
           <input type="file" id="ins-file" accept="image/*" style="display:none" onchange="handleInsFile(this)">
@@ -610,13 +602,29 @@
         <p style="font-size:13px;color:var(--sub);margin-top:24px;border:1px solid var(--line2);padding:14px 16px;line-height:1.85">なお、保険でカバーされなかった費用（免責分・上限を超えた分・対象外の損害など）は、理由にかかわらず<b style="color:var(--text)">実費で精算</b>いただきます。</p>
         <div class="btn-row">
           <button class="btn-ghost" onclick="goStep(2)">戻る</button>
-          <button class="btn-main" onclick="goStep4Check()">予約を申し込む</button>
+          <button class="btn-main" onclick="proceedToRegister()">マイページ登録へ進む</button>
         </div>
         <p class="fineprint">確認からキーの送付まで、自動認識で対応しています🤖<br>何か問題があれば、<a href="https://ig.me/m/tesla_model3.chuo" target="_blank" rel="noopener" style="color:var(--sub);text-decoration:underline">InstagramのDM</a>にてお急ぎご連絡ください。</p>
       </div>
 
-      <!-- Step 4：申し込み完了 -->
+      <!-- Step 4：登録（マイページ登録は最後） -->
       <div class="pane" id="pane-4">
+        <h3>マイページ登録</h3>
+        <p style="color:var(--sub);font-size:13px;margin-bottom:18px">最後に、マイページ登録（無料）をお願いします。お名前（ニックネーム可）だけで登録できます（メールアドレスは不要です）。登録が完了すると、このご予約があなたのマイページに紐付きます。</p>
+        <p style="color:var(--sub);font-size:13px;margin-bottom:18px">登録後は、本人確認（免許証）のお手続きや、ご予約の確認・スマホキーの受け取りがマイページからできるようになります。</p>
+        <div class="warnbox" id="step4-preparing-note" style="margin-top:20px">
+          <p class="w-title">現在は準備中です</p>
+          <p>登録・決済の受付開始までは、InstagramのDMでご案内しています。開始後は、この画面からそのままお手続きいただけます。</p>
+        </div>
+        <!-- 登録UI（BOOKING_LIVE のときだけ wizard-booking.js が構築する） -->
+        <div id="step4-reg"></div>
+        <div class="btn-row">
+          <button class="btn-ghost" onclick="goStep(3)">戻る</button>
+        </div>
+      </div>
+
+      <!-- Step 5：申し込み完了 -->
+      <div class="pane" id="pane-5">
         <p class="pop">—</p>
         <p class="confirm-title">予約申し込みが完了しました</p>
         <p style="text-align:center;color:var(--sub);font-size:14px;line-height:1.9;margin-bottom:26px">アップロードいただいた画像の確認（認証）が完了しましたら、正式に予約確定となります。<br>確定のご連絡は、マイページとInstagramのDMでお送りします。</p>
@@ -645,6 +653,7 @@
           <div class="row"><dt>Vehicle</dt><dd>Tesla Model 3 Highland</dd></div>
         </dl>
         <div class="btn-row" style="justify-content:center">
+          <a class="btn-main" style="text-decoration:none" href="mypage-app/mypage.html">マイページを開く</a>
           <button class="btn-ghost" onclick="showView('home')">トップへ戻る</button>
         </div>
       </div>
@@ -787,7 +796,7 @@
 
   var booking = { date:"", time:"", dur:0, plan:"" };
   /* マイページ登録の完了状態（サーバーで確認できた分だけ true になる）。
-     登録はステップ2（登録・お支払い）で行い、wizard-booking.js から
+     登録は最後のステップ4（登録）で行い、wizard-booking.js から
      markRegDone が呼ばれる。完了画面の cf-reg 表示に使う。 */
   var regState = { passkey:false, facebook:false };
   function markRegDone(key){
@@ -842,15 +851,14 @@
     var err = document.getElementById("err-1");
     if(!booking.date || !booking.time || !booking.dur){ err.style.display = "block"; return; }
     err.style.display = "none";
-    /* ステップ2（登録・お支払い）の概要。保険プランは支払い後の
-       ステップ3で選ぶため、ここでは案内文言だけを出す */
+    /* ステップ2（お支払い）の概要。お支払い金額は車両料金のみで、
+       保険プランは支払い後のステップ3で選ぶ */
     document.getElementById("id-date").textContent = fmtDate(booking.date) + " " + booking.time + "〜（" + booking.dur + "時間）";
     document.getElementById("id-price").textContent = booking.rate ? ("¥" + booking.rate.toLocaleString() + (isWE(booking.date) ? "（土日祝）" : "（平日）")) : "—";
-    document.getElementById("id-ins").textContent = "お支払い後に選択します（次のステップ）";
     updateInsTotal();
     goStep(2);
-    /* 登録状態の確認・仮予約の作成・支払いボタンの有効化は
-       wizard-booking.js がステップ2入場時に行う */
+    /* 仮予約の作成（ゲスト or ログイン中）・決済ボタンの有効化は
+       wizard-booking.js がステップ2入場時に行う。登録は求めない */
     if(window.AmpBooking && AmpBooking.onEnterPayment){ AmpBooking.onEnterPayment(); }
   }
   function selectPlan(key){
@@ -902,7 +910,9 @@
   function refreshInsJudge(){
     var C = window.AmpAuthClient;
     if(!C || !C.myInsurance) return;
-    C.myInsurance().then(function(uploads){
+    /* ゲスト時は予約番号＋claim token で自分の分を取り直す */
+    var ref = (window.AmpBooking && AmpBooking.getBookingRef) ? AmpBooking.getBookingRef() : null;
+    C.myInsurance(ref || undefined).then(function(uploads){
       if(!uploads || !uploads.length) return;
       var ref = (window.AmpBooking && AmpBooking.getBookingRef) ? AmpBooking.getBookingRef() : null;
       var pick = null;
@@ -938,7 +948,7 @@
       var done = function(res){
         booking.insuranceUploaded = true;
         document.getElementById("err-4").style.display = "none";
-        status.textContent = "アップロードしました。内容を確認します。問題なければこのまま「予約を申し込む」へお進みください。";
+        status.textContent = "アップロードしました。内容を確認します。問題なければこのまま「マイページ登録へ進む」へお進みください。";
         /* アップロード直後の判定ステータスをその場で表示する */
         if(res && res.mode === "uploaded"){
           if(res.status) showInsJudge(res.status, res.message);
@@ -956,7 +966,10 @@
     };
     img.src = URL.createObjectURL(f);
   }
-  function goStep4Check(){
+  /* 保険ステップのチェックを通ったら、最後の登録ステップ（4）へ。
+     登録UIの表示・ログイン済みなら claim までの進行は
+     wizard-booking.js がステップ4入場時に行う */
+  function proceedToRegister(){
     var err2 = document.getElementById("err-2");
     if(!booking.plan){ err2.textContent = "保険プランを選んでください。"; err2.style.display = "block"; return; }
     err2.style.display = "none";
@@ -967,6 +980,7 @@
       return;
     }
     goStep(4);
+    if(window.AmpBooking && AmpBooking.onEnterRegister){ AmpBooking.onEnterRegister(); }
   }
   function goStep3(){
     /* 保険ステップ：プランの概要欄を最新化し、既存の判定があれば表示する */
@@ -996,11 +1010,11 @@
     document.getElementById("paypay-join-btn").style.display = booking.insurer === "other" ? "none" : "";
   }
   function goStep(n){
-    for(var i=1;i<=4;i++){
+    for(var i=1;i<=5;i++){
       document.getElementById("pane-" + i).classList.toggle("on", i === n);
       document.getElementById("prog-" + i).classList.toggle("on", i === n);
     }
-    if(n === 4){
+    if(n === 5){
       var p = PLANS[booking.plan];
       var realNo = (window.AmpBooking && AmpBooking.getBookingRef) ? AmpBooking.getBookingRef() : null;
       document.getElementById("cf-no").textContent = realNo || "AMP-2026-0001";
@@ -1019,26 +1033,44 @@
     window.scrollTo(0,0);
   }
 
-  /* マイページ登録（Facebook OAuth）から戻った場合の復元 */
+  /* 外部遷移（Stripe / Facebook OAuth / 本人確認）から戻った場合の復元。
+     ドラフトには選択内容に加えて予約番号・claim token・現在ステップが
+     入っている（wizard-booking.js が遷移前に保存）。ゲストのまま
+     戻ってきた場合も、予約の引き継ぎのために復元する。 */
   if(window.AmpAuth){
     AmpAuth.restoreIfReturned().then(function(res){
       if(res.authError){
-        regNote(AmpAuth.authErrorMessage(res.authError) + "お手数ですが、「登録・お支払い」のステップで再度お試しください。");
+        regNote(AmpAuth.authErrorMessage(res.authError) + "お手数ですが、「登録」のステップで再度お試しください。");
       }
       if(res.signedIn && res.user){
         if(res.user.hasPasskey) markRegDone("passkey");
         if(res.user.facebookLinked) markRegDone("facebook");
       }
-      if(!res.signedIn || !res.draft || !res.draft.booking){ return; }
+      if(!res.draft || !res.draft.booking){ return; }
       var d = res.draft.booking;
       booking.date = d.date; booking.time = d.time; booking.dur = d.dur;
       booking.plan = d.plan;
+      booking.rate = d.rate;
+      booking.insurer = d.insurer;
+      booking.insuranceUploaded = !!d.insuranceUploaded;
       calSelected = d.date || "";
       var t = document.getElementById("bk-time"); if(t && d.time){ t.value = d.time; }
       var du = document.getElementById("bk-dur"); if(du && d.dur){ du.value = String(d.dur); }
       if(d.plan){ selectPlan(d.plan); }
       renderCalendar();
+      /* ゲスト予約の引き継ぎ（予約番号＋claim token） */
+      if(d.bookingNo && window.AmpBooking && AmpBooking.setClaimState){
+        AmpBooking.setClaimState(d.bookingNo, d.claimToken || null);
+      }
       AmpAuth.clearDraft();
+      /* 戻り先ステップへ。登録（4）は claim まで進め、完了（5）は
+         本人確認の状態表示を goStep(5) 側のフックに任せる */
+      if(res.signedIn && d.step === 4){
+        goStep(4);
+        if(window.AmpBooking && AmpBooking.onEnterRegister){ AmpBooking.onEnterRegister(); }
+      } else if(res.signedIn && d.step === 5){
+        goStep(5);
+      }
     });
   }
 
