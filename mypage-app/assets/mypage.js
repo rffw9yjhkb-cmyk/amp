@@ -27,6 +27,8 @@
   ];
   /* status → { done: 完了済みステップ数, now: 現在地のindex(-1=なし), note: 案内文 } */
   var STATUS_VIEW = {
+    provisional: { done: 0, now: 0,
+      note: "現在のステータス：<b>予約申し込み</b>。ご本人様確認とお支払いが完了すると、次のステップへ進みます。" },
     awaiting_insurance: { done: 0, now: 0,
       note: "現在のステータス：<b>保険の確認待ち</b>。加入詳細画面の確認が取れ次第、予約成立となります。" },
     confirmed: { done: 2, now: 1,
