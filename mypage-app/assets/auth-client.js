@@ -88,10 +88,13 @@ window.AmpAuthClient = (function () {
     return e.message || "エラーが発生しました。もう一度お試しください。";
   }
 
-  /* ---------- パスキー初回登録（氏名＋メール） ---------- */
+  /* ---------- パスキー初回登録（お名前のみ。メールは収集しない） ---------- */
   function registerWithPasskey(name, email) {
     var flow;
-    return api("/auth/webauthn/register/options", { method: "POST", body: { name: name, email: email } })
+    var body = { name: name };
+    /* email は任意（後方互換用）。空なら送信ボディに含めない */
+    if (email) body.email = email;
+    return api("/auth/webauthn/register/options", { method: "POST", body: body })
       .then(function (data) {
         flow = data;
         return loadSimpleWebAuthn();
