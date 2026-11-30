@@ -17,31 +17,45 @@
   var MOCK = params.get("mock") === "1" || !window.AMP_AUTH_CONFIGURED();
   var C = window.AmpAuthClient;
 
-  /* ---------- ステータス定義（docs/data-model.md と一致） ---------- */
-  var STEPS = [
-    { key: "booked",             name: "予約確定",     en: "Booked" },
-    { key: "insurance_verified", name: "保険確認済み", en: "Insurance OK" },
-    { key: "key_sent",           name: "キー送付",     en: "Key" },
-    { key: "in_use",             name: "利用中",       en: "In Use" },
-    { key: "returned",           name: "返却完了",     en: "Returned" }
+  /* ---------- ステータス表示（2段構成・オーナー決定） ----------
+     1段目: 予約申し込み → ご本人様確認 → 保険確認 → 予約確定
+     2段目: キー送付 → 利用中 → 返却完了
+     完了したマスだけ黒塗り（文字は白）、未完了は枠線のみ。
+     「予約確定」は、本人確認の完了と保険の確認OKが揃った時点で完了。
+     判定材料は progress 要約・保険の登録/判定結果・予約ステータス。
+     サーバー側のステータス遷移そのものは変えない（表示の組み替えのみ）。 */
+  var STEPS_ROW1 = [
+    { key: "applied",   name: "予約申し込み", en: "Applied" },
+    { key: "identity",  name: "ご本人様確認", en: "Identity" },
+    { key: "insurance", name: "保険確認",     en: "Insurance" },
+    { key: "confirmed", name: "予約確定",     en: "Booked" }
   ];
-  /* status → { done: 完了済みステップ数, now: 現在地のindex(-1=なし), note: 案内文 } */
-  var STATUS_VIEW = {
-    provisional: { done: 0, now: 0,
-      note: "現在のステータス：<b>予約申し込み</b>。ご本人様確認とお支払いが完了すると、次のステップへ進みます。" },
-    awaiting_insurance: { done: 0, now: 0,
-      note: "現在のステータス：<b>保険の確認待ち</b>。加入詳細画面の確認が取れ次第、予約成立となります。" },
-    confirmed: { done: 2, now: 1,
-      note: "現在のステータス：<b>保険確認済み</b>。次は、ご利用開始時刻にスマホキーをお送りします。" },
-    key_sent: { done: 3, now: 2,
-      note: "現在のステータス：<b>キー送付済み</b>。下の招待リンクからTeslaアプリにドライバー登録してください。" },
-    in_use: { done: 3, now: 3,
-      note: "現在のステータス：<b>ご利用中</b>。返却時刻までに、受け渡し場所へご返却をお願いします。" },
-    returned: { done: 5, now: -1,
-      note: "現在のステータス：<b>返却完了</b>。ご利用ありがとうございました。" },
-    cancelled: { done: 0, now: -1,
-      note: "このご予約はキャンセルされています。" }
-  };
+  var STEPS_ROW2 = [
+    { key: "key_sent",  name: "キー送付", en: "Key" },
+    { key: "in_use",    name: "利用中",   en: "In Use" },
+    { key: "returned",  name: "返却完了", en: "Returned" }
+  ];
+
+  /* 各マスの完了判定。confirmed 以降のステータスでは本人確認・保険確認は
+     完了済みとして扱う（サーバーの進捗要約が無いモック表示でも崩れない）。 */
+  function stepDoneMap(b) {
+    var st = b.status;
+    var past = { confirmed: 1, key_sent: 1, in_use: 1, returned: 1 };
+    var prog = b.progress || {};
+    var identity = prog.identity === "verified" || !!past[st];
+    var insurance = !!b.insurance ||
+      !!(b.insuranceCheck && b.insuranceCheck.status === "pass") || !!past[st];
+    return {
+      applied: st !== "cancelled",
+      identity: identity,
+      insurance: insurance,
+      confirmed: identity && insurance,
+      key_sent: st === "key_sent" || st === "in_use" || st === "returned",
+      in_use: st === "returned",
+      returned: st === "returned"
+    };
+  }
+  /* 長いステータス説明文は置かない（表示は2段ステッパーに一本化：オーナー決定） */
 
   /* ---------- 小物ユーティリティ ---------- */
   function el(id) { return document.getElementById(id); }
@@ -72,21 +86,41 @@
   function hide(id) { var n = el(id); if (n) n.style.display = "none"; }
 
   /* ---------- 予約1件の描画 ---------- */
-  function stepsHtml(status) {
-    var v = STATUS_VIEW[status] || STATUS_VIEW.confirmed;
-    var out = '<ol class="steps">';
-    for (var i = 0; i < STEPS.length; i++) {
-      var cls = "";
-      if (i < v.done) cls += " done";
-      if (i === v.now) cls += " now";
-      out += '<li class="' + cls.trim() + '"><span class="s-name">' + STEPS[i].name +
-             '</span><span class="s-en">' + STEPS[i].en + "</span></li>";
+  /* ステッパーのマス。対応する手続きがあるマスはリンクにする：
+     - ご本人様確認（未確認のときだけ）: タップで Stripe 本人確認を開始
+     - 保険確認（未完了のときだけ）: 保険セクションへのアンカー
+     - キー送付（常時）: キー表示セクションへのアンカー
+       （キーが開けるのは開始3時間前からの従来仕様はキー側で維持）
+     - 予約申し込み／予約確定／利用中／返却完了: 行き先なし（表示のみ）
+     完了済みのマスは黒塗りのまま。リンクのマスには tap クラスを付け、
+     タップ可能と分かる見た目にする。 */
+  function stepsHtml(b) {
+    var done = stepDoneMap(b);
+    var no = esc(b.bookingNo);
+    function inner(s) {
+      return '<span class="s-name">' + s.name + '</span><span class="s-en">' + s.en + "</span>";
     }
-    return out + "</ol>";
+    function cell(s) {
+      var link = null;
+      if (s.key === "identity" && !done.identity && !MOCK) {
+        link = '<a class="step-link" href="#" data-identity-cell="' + no + '">' + inner(s) + "</a>";
+      } else if (s.key === "insurance" && !done.insurance) {
+        link = '<a class="step-link" href="#ins-sec-' + no + '">' + inner(s) + "</a>";
+      } else if (s.key === "key_sent") {
+        link = '<a class="step-link" href="#key-sec-' + no + '">' + inner(s) + "</a>";
+      }
+      var cls = (done[s.key] ? "done" : "") + (link ? " tap" : "");
+      return '<li class="' + cls.trim() + '">' + (link || inner(s)) + "</li>";
+    }
+    function row(steps) {
+      var out = '<ol class="steps">';
+      for (var i = 0; i < steps.length; i++) out += cell(steps[i]);
+      return out + "</ol>";
+    }
+    return row(STEPS_ROW1) + row(STEPS_ROW2);
   }
 
   function bookingHtml(b) {
-    var v = STATUS_VIEW[b.status] || STATUS_VIEW.confirmed;
     var h = "";
 
     /* 予約内容 */
@@ -99,23 +133,28 @@
     h += '<div class="row"><dt>Pick-up</dt><dd>' + esc(b.pickup) + "</dd></div>";
     h += '</dl><p class="fineprint">受け渡しは非対面です。返却も同じ場所へお願いします。</p></div></section>';
 
-    /* 進行状況 */
+    /* 進行状況（説明文は置かず、2段ステッパーに一本化。
+       本人確認マスのタップ結果はステッパー直下のメッセージ欄に出す） */
     h += '<section class="blk"><p class="slabel">Status — 進行状況</p><div class="status">' +
-         stepsHtml(b.status) +
-         '<p class="status-note">' + v.note + "</p></div></section>";
+         stepsHtml(b) +
+         '<p class="ins-upload-msg" data-identity-msg="' + esc(b.bookingNo) + '"></p>' +
+         "</div></section>";
 
-    /* 本人確認（お支払い済み・本人確認未完了のときだけ導線を出す。
-       判定はサーバーの progress 要約に基づく） */
-    if (!MOCK && b.progress && b.progress.payment === "paid" && b.progress.identity === "unverified") {
-      h += '<section class="blk"><p class="slabel">Identity — 本人確認</p><div class="card">' +
-        '<p class="pending-note">お支払いが完了しています。ご利用には、運転免許証による本人確認が必要です（スマートフォンで免許証を撮影するだけ、通常1〜3分ほどで終わります）。</p>' +
-        '<button type="button" class="auth-btn" data-identity-btn="' + esc(b.bookingNo) + '">本人確認をする</button>' +
-        '<p class="ins-upload-msg" data-identity-msg="' + esc(b.bookingNo) + '"></p>' +
+    /* お支払い（未払いの予約には Checkout 開始ボタンを出す。
+       ウィザードを未完了のまま登録まで進めた借り手の受け皿） */
+    if (!MOCK && b.progress && b.progress.payment === "unpaid" &&
+        (b.status === "provisional" || b.status === "awaiting_insurance")) {
+      h += '<section class="blk"><p class="slabel">Payment — お支払い</p><div class="card">' +
+        '<p class="pending-note">お支払いがまだ完了していません。クレジットカードでのお支払い（Stripe）をお願いします。</p>' +
+        '<button type="button" class="auth-btn" data-pay-btn="' + esc(b.bookingNo) + '">お支払いをする</button>' +
+        '<p class="ins-upload-msg" data-pay-msg="' + esc(b.bookingNo) + '"></p>' +
         "</div></section>";
     }
 
-    /* 保険情報 */
-    h += '<section class="blk"><p class="slabel">Insurance — 保険情報</p><div class="card">';
+    /* 本人確認の独立ボタンは置かない（ステッパーの「ご本人様確認」マスに吸収） */
+
+    /* 保険情報（ステッパーの「保険確認」マスのアンカー先） */
+    h += '<section class="blk" id="ins-sec-' + esc(b.bookingNo) + '"><p class="slabel">Insurance — 保険情報</p><div class="card">';
     if (b.insurance) {
       var ins = b.insurance;
       h += '<dl class="summary">';
@@ -147,8 +186,8 @@
     }
     h += "</div></section>";
 
-    /* キーの受け取り */
-    h += '<section class="blk"><p class="slabel">Key — キーの受け取り</p><div class="keybox">';
+    /* キーの受け取り（ステッパーの「キー送付」マスのアンカー先） */
+    h += '<section class="blk" id="key-sec-' + esc(b.bookingNo) + '"><p class="slabel">Key — キーの受け取り</p><div class="keybox">';
     if (b.key && b.key.shareLink && (b.status === "key_sent" || b.status === "in_use")) {
       h += "<p>スマホキーの招待リンクをお送りしました。</p>";
       h += '<p style="margin-top:16px"><a class="dm-btn" href="' + esc(b.key.shareLink) + '" target="_blank" rel="noopener">Teslaアプリでキーを開く</a></p>';
@@ -259,18 +298,20 @@
     });
   }
 
-  /* 本人確認ボタンの配線（支払い済み・未確認の予約だけ描画される） */
-  function wireIdentityButtons(bookings) {
+  /* お支払いボタンの配線（未払いの予約だけ描画される）。
+     Checkout セッションは所有者セッションで作成できる
+     （POST /api/bookings/{no}/checkout はセッション or claim 認可） */
+  function wirePaymentButtons(bookings) {
     (bookings || []).forEach(function (b) {
-      var btn = document.querySelector('[data-identity-btn="' + b.bookingNo + '"]');
+      var btn = document.querySelector('[data-pay-btn="' + b.bookingNo + '"]');
       if (!btn) return;
-      var msg = document.querySelector('[data-identity-msg="' + b.bookingNo + '"]');
+      var msg = document.querySelector('[data-pay-msg="' + b.bookingNo + '"]');
       btn.addEventListener("click", function () {
         btn.disabled = true;
-        if (msg) msg.textContent = "本人確認の画面へ移動します…";
-        C.createIdentitySession(b.bookingNo).then(function (data) {
+        if (msg) msg.textContent = "お支払いの画面へ移動します…";
+        C.createCheckoutSession(b.bookingNo).then(function (data) {
           if (data && data.url) { location.href = data.url; return; }
-          if (msg) msg.textContent = "本人確認を開始できませんでした。もう一度お試しください。";
+          if (msg) msg.textContent = "お支払いを開始できませんでした。もう一度お試しください。";
           btn.disabled = false;
         }).catch(function (e) {
           if (msg) msg.textContent = C.friendlyError(e);
@@ -280,22 +321,48 @@
     });
   }
 
+  /* ステッパーの「ご本人様確認」マスの配線（未確認の予約だけリンクで描画される）。
+     独立した本人確認ボタンは置かず、このマスが開始動作を担う。
+     保険確認・キー送付マスはアンカーリンクなので配線不要。 */
+  function wireStepCells(bookings) {
+    (bookings || []).forEach(function (b) {
+      var cell = document.querySelector('[data-identity-cell="' + b.bookingNo + '"]');
+      if (!cell) return;
+      var msg = document.querySelector('[data-identity-msg="' + b.bookingNo + '"]');
+      cell.addEventListener("click", function (ev) {
+        if (ev && ev.preventDefault) ev.preventDefault();
+        if (cell.dataset.busy) return;
+        cell.dataset.busy = "1";
+        if (msg) msg.textContent = "本人確認の画面へ移動します…";
+        C.createIdentitySession(b.bookingNo).then(function (data) {
+          if (data && data.url) { location.href = data.url; return; }
+          if (msg) msg.textContent = "本人確認を開始できませんでした。もう一度お試しください。";
+          delete cell.dataset.busy;
+        }).catch(function (e) {
+          if (msg) msg.textContent = C.friendlyError(e);
+          delete cell.dataset.busy;
+        });
+      });
+    });
+  }
+
   /* 予約一覧の描画と各種配線をまとめて行う */
   function renderAll(userName, bookings) {
     renderBookings(userName, bookings);
     wireInsuranceUploads(bookings);
-    wireIdentityButtons(bookings);
+    wirePaymentButtons(bookings);
+    wireStepCells(bookings);
     refreshInsuranceStatuses(bookings);
   }
 
   /* 本人確認から戻った直後はサーバー側の保存状態が古いことがあるため、
-     支払い済み・未確認の予約は identity/status で最新化し、
-     verified になったら一覧を取り直してボタンを消す（1回だけ）。 */
+     未確認の予約は identity/status で最新化し、
+     verified になったら一覧を取り直してマスのリンクを消す（1回だけ）。 */
   var identitySyncDone = false;
   function syncIdentityStatuses(userName, bookings) {
     if (identitySyncDone || !C.identityStatus) return;
     var targets = (bookings || []).filter(function (b) {
-      return b.progress && b.progress.payment === "paid" && b.progress.identity === "unverified";
+      return b.progress && b.progress.identity === "unverified";
     });
     if (!targets.length) return;
     identitySyncDone = true;
