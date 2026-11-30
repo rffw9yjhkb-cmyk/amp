@@ -375,6 +375,26 @@
     }).catch(function () { /* 同期できなくても画面は壊さない */ });
   }
 
+  /* 決済ページで支払ったまま画面を閉じた場合など、サーバー側の保存状態が
+     古いことがあるため、未払いの予約は payment-status（Stripe へ再取得して
+     DB に反映される）で最新化し、paid になったら一覧を取り直す（1回だけ）。 */
+  var paymentSyncDone = false;
+  function syncPaymentStatuses(userName, bookings) {
+    if (paymentSyncDone || !C.paymentStatus) return;
+    var targets = (bookings || []).filter(function (b) {
+      return b.progress && b.progress.payment === "unpaid";
+    });
+    if (!targets.length) return;
+    paymentSyncDone = true;
+    Promise.all(targets.map(function (b) {
+      return C.paymentStatus(b.bookingNo).catch(function () { return null; });
+    })).then(function (results) {
+      var anyPaid = results.some(function (r) { return r && r.paid; });
+      if (!anyPaid) return;
+      return C.myBookings().then(function (fresh) { renderAll(userName, fresh); });
+    }).catch(function () { /* 同期できなくても画面は壊さない */ });
+  }
+
   function renderBookings(userName, bookings) {
     el("greet-name").textContent = userName ? userName + " 様" : "ゲスト 様";
     var wrap = el("bookings");
@@ -501,6 +521,7 @@
     C.myBookings().then(function (bookings) {
       renderAll(user.name, bookings);
       syncIdentityStatuses(user.name, bookings);
+      syncPaymentStatuses(user.name, bookings);
     }).catch(function () {
       renderBookings(user.name, []);
       el("api-note").style.display = "";
