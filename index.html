@@ -182,6 +182,11 @@
   table.cmp td.ng{color:#777}
   /* 強調行は背景色だけ。他の行と書体（サイズ・太さ・色）を変えない */
   table.cmp tr.key td{background:var(--panel)}
+  .pp-overlay{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;z-index:200;padding:20px}
+  .pp-overlay.open{display:flex}
+  .pp-card{background:var(--panel);border:1px solid var(--line2);max-width:420px;width:100%;padding:30px 28px;text-align:center}
+  .pp-card .pp-title{font-size:16px;letter-spacing:.08em;margin-bottom:10px}
+  .pp-card .pp-text{font-size:13px;color:var(--sub);margin-bottom:24px}
   #plan-notice{display:none;border:none;border-top:1px solid var(--line2);background:transparent;padding:20px 0 0;margin:4px 0 18px}
   #plan-notice .w-title{font-size:15px;font-weight:700;letter-spacing:.1em;margin-bottom:8px}
   #plan-notice p{font-size:13.5px;color:var(--sub);line-height:1.85}
@@ -556,10 +561,18 @@
           <div class="row"><dt>車両ナンバー</dt><dd>品川 342 り 802</dd></div>
         </dl>
         <p style="font-size:14px;color:var(--sub)">
-          この内容で加入できているかを、スクリーンショットで確認します。まだ加入していない方は、上の内容で加入してください。
+          この内容で加入できているかを、スクリーンショットで確認します。
         </p>
         <p style="font-size:14px;color:var(--sub);margin-top:20px">
-          加入が完了したら、<b style="color:var(--text)">ご本人様のお名前</b>・<b style="color:var(--text)">車両ナンバー</b>・<b style="color:var(--text)">保険期間</b>が表示された画面のスクリーンショットを、下のボタンからアップロードしてください。内容の確認と、次のマイページ登録が完了次第、予約成立となります。
+          加入が完了したら、次の3つが表示された画面のスクリーンショットを、下のボタンからアップロードしてください。
+        </p>
+        <ul style="list-style:none;font-size:14px;color:var(--text);margin-top:8px;line-height:2">
+          <li>・ご本人様のお名前</li>
+          <li>・車両ナンバー</li>
+          <li>・保険期間</li>
+        </ul>
+        <p style="font-size:14px;color:var(--sub);margin-top:14px">
+          内容の確認と、次のマイページ登録が完了次第、予約成立となります。
         </p>
         <div style="margin-top:18px">
           <input type="file" id="ins-file" accept="image/*" style="display:none" onchange="handleInsFile(this)">
@@ -580,6 +593,17 @@
           <button class="btn-main" onclick="proceedToRegister()">マイページ登録へ進む</button>
         </div>
         <p class="fineprint">確認からキーの送付まで、自動認識で対応しています🤖<br>何か問題があれば、<a href="https://ig.me/m/tesla_model3.chuo" target="_blank" rel="noopener" style="color:var(--sub);text-decoration:underline">InstagramのDM</a>にてお急ぎご連絡ください。</p>
+      </div>
+
+      <div class="pp-overlay" id="paypay-popup">
+        <div class="pp-card">
+          <p class="pp-title">外部サイトに飛びます</p>
+          <p class="pp-text">期間とプランの合致にご注意ください</p>
+          <div class="btn-row" style="justify-content:center">
+            <button class="btn-ghost" onclick="closePaypayPopup()">キャンセル</button>
+            <button class="btn-main" onclick="goPaypayJoin()">PayPayほけんへ進む</button>
+          </div>
+        </div>
       </div>
 
       <!-- Step 4：登録（マイページ登録は最後） -->
@@ -840,16 +864,24 @@
   }
   /* PayPayほけん「あんしんドライブ」加入ページ（プラン選択時の遷移先） */
   var PAYPAY_JOIN_URL = "https://www.paypay-insurance.co.jp/promotion/car/app/";
+  function closePaypayPopup(){
+    document.getElementById("paypay-popup").classList.remove("open");
+  }
+  function goPaypayJoin(){
+    window.open(PAYPAY_JOIN_URL, "_blank", "noopener");
+    closePaypayPopup();
+  }
   function selectPlan(key, fromUser){
     booking.plan = key;
     booking.insurer = key === "other" ? "other" : "paypay";
     /* ユーザーがカードを直接タップしたときだけ、PayPay のプランは
-       その場で加入ページを新しいタブで開く（ウィザードは開いたまま。
+       外部サイトへの確認ポップアップを出す。「PayPayほけんへ進む」で
+       加入ページを新しいタブで開く（ウィザードは開いたまま。
        スクショ提出に戻ってくるため）。ドラフト復元・初期表示など
-       プログラムからの呼び出し（fromUser でない）では絶対に開かない。
-       「その他のワンデー保険」は PayPay 以外のため飛ばさない。 */
+       プログラムからの呼び出し（fromUser でない）では絶対に出さない。
+       「その他のワンデー保険」は PayPay 以外のため出さない。 */
     if(fromUser && key !== "other"){
-      window.open(PAYPAY_JOIN_URL, "_blank", "noopener");
+      document.getElementById("paypay-popup").classList.add("open");
     }
     var keys = ["ote","kihon","anshin","other"];
     for(var i=0;i<keys.length;i++){
