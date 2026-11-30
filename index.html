@@ -99,6 +99,13 @@
   .btn-ghost:hover{border-color:var(--text)}
   .btn-row{display:flex;gap:18px;flex-wrap:wrap;margin-top:38px}
 
+  /* ===== Stripe 公式ボタン（ステップ2：本人確認／ご決済） ===== */
+  .stripe-btn{display:inline-flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);
+    padding:14px 28px;font-size:14px;letter-spacing:.08em;color:#1a1a1a;cursor:pointer;transition:border-color .35s;font-family:inherit}
+  .stripe-btn:hover{border-color:var(--text)}
+  .stripe-btn:disabled{opacity:.55;cursor:default}
+  .stripe-btn .stripe-logo{height:20px;width:auto;display:block}
+
   /* ===== Wizard ===== */
   .wizard{border:1px solid var(--line);background:var(--panel2);padding:clamp(26px,5vw,54px)}
   .progress{display:flex;gap:0;margin-bottom:44px;border-bottom:1px solid var(--line)}
@@ -434,7 +441,7 @@
           <div class="row"><dt>合計（目安）</dt><dd id="id-total">—</dd></div>
           <div class="row"><dt>お支払い金額（車両料金）</dt><dd id="id-price">—</dd></div>
         </dl>
-        <p class="fineprint" style="margin-bottom:22px">お支払い金額は、合計のうち車両料金の分です。合計は最安の保険（お手軽プラン）で計算した目安で、保険料は次のステップでプランを選んで、PayPayアプリなどから別途お支払いください。</p>
+        <p class="fineprint" style="margin-bottom:22px">お支払い金額は、合計のうち車両料金の分です。</p>
         <p style="font-size:14px;color:var(--sub)">
           安全なご利用のため、<br>
           ・クレジットカードでのお支払い（Stripe）<br>
@@ -449,13 +456,11 @@
           <p>ご本人様確認・決済の受付開始までは、InstagramのDMでご案内しています。開始後は、この画面からそのままお手続きいただけます。</p>
         </div>
         <p style="margin-top:22px">
-          <span class="btn-main" id="btn-identity-step2" style="opacity:.45;pointer-events:none">Stripe 本人確認（準備中）</span>
+          <span class="stripe-btn" id="btn-identity-step2" style="opacity:.45;pointer-events:none"><img class="stripe-logo" src="stripe-logo.svg" alt="Stripe">本人確認（準備中）</span>
         </p>
-        <p id="pay-identity-status" style="font-size:13px;color:var(--sub);margin-top:10px;display:none"></p>
         <p style="margin-top:14px">
-          <span class="btn-main" id="btn-payment" style="opacity:.45;pointer-events:none">Stripe ご決済（準備中）</span>
+          <span class="stripe-btn" id="btn-payment" style="opacity:.45;pointer-events:none"><img class="stripe-logo" src="stripe-logo.svg" alt="Stripe">ご決済（準備中）</span>
         </p>
-        <p id="pay-payment-status" style="font-size:13px;color:var(--sub);margin-top:10px;display:none"></p>
         <div class="btn-row">
           <button class="btn-ghost" onclick="goStep(1)">戻る</button>
           <button class="btn-main" id="btn-to-insurance" onclick="goStep3()">保険の手続きへ</button>
@@ -948,19 +953,13 @@
     };
     img.src = URL.createObjectURL(f);
   }
-  /* 保険ステップのチェックを通ったら、最後の登録ステップ（4）へ。
+  /* 保険が未完了（プラン未選択・スクショ未提出・未判定）でも、
+     最後の登録ステップ（4）へ進める（オーナー決定）。未完了分は
+     完了画面とマイページで案内する。選択内容は booking に保持され、
+     登録時のドラフト保存でそのまま引き継がれる。
      登録UIの表示・ログイン済みなら claim までの進行は
      wizard-booking.js がステップ4入場時に行う */
   function proceedToRegister(){
-    var err2 = document.getElementById("err-2");
-    if(!booking.plan){ err2.textContent = "保険プランを選んでください。"; err2.style.display = "block"; return; }
-    err2.style.display = "none";
-    var err = document.getElementById("err-4");
-    if(!booking.insuranceUploaded){
-      err.textContent = "スクリーンショットのアップロードをお願いします";
-      err.style.display = "block";
-      return;
-    }
     goStep(4);
     if(window.AmpBooking && AmpBooking.onEnterRegister){ AmpBooking.onEnterRegister(); }
   }
@@ -1008,7 +1007,7 @@
       if(regState.passkey) regs.push("パスキー（完了済み）");
       if(regState.facebook) regs.push("Facebook（完了済み）");
       document.getElementById("cf-reg").textContent = regs.length ? regs.join(" / ") : "—";
-      /* 支払い済み・本人確認が未完了なら、完了画面にも本人確認の案内を出す */
+      /* 未完了の手続きがあれば、完了画面にもその旨とマイページ導線を出す */
       if(window.AmpBooking && AmpBooking.refreshIdentityGuidance){ AmpBooking.refreshIdentityGuidance(); }
     }
     window.scrollTo(0,0);
