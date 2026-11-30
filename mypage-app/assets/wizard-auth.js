@@ -2,8 +2,12 @@
    AMP. 予約ウィザード — マイページ登録（認証）モジュール
    ------------------------------------------------------------
    役割:
-   - ステップ1で選ばれた登録方法（パスキー / Facebook）を受け取り、
-     自前API（Cloudflare Worker）で登録を開始する。
+   - 予約ウィザードの「登録・お支払い」ステップで選ばれた登録方法
+     （パスキー / Facebook）を受け取り、自前API（Cloudflare Worker）で
+     登録を開始する。登録の起動は wizard-booking.js が担い、本モジュールは
+     registerMethod(key, booking) で1方法ずつ登録を開始する。
+     （旧フロー互換の onStep1Continue も残しているが、現行ウィザードは
+     使わない。）
    - config.js の API_BASE が未設定の間は「選択のみ」モードで即座に
      成功を返し、現行ウィザードの動作（トグル選択）を一切変えない。
    - パスキー登録にはお名前（ニックネーム可）だけが必要なため、その場
@@ -20,13 +24,10 @@
      Facebook 未設定時は連携ボタンを出さず、準備中の旨をモーダル内に
      表示してパスキー登録だけを完了させる。
    - 戻り値には methods（{passkey, facebook} の登録済み状態）を含め、
-     呼び出し側がステップ1の「登録済み」表示とステップ5の確認欄
-     （cf-reg）へ反映できるようにする。嘘の成功は返さない：実際に
-     サーバーで確認できた状態だけを true にする。
+     呼び出し側が完了画面の確認欄（cf-reg）へ反映できるようにする。
+     嘘の成功は返さない：実際にサーバーで確認できた状態だけを true にする。
 
    組み込み方法は docs/wizard-integration.md を参照。
-   index.html 側の既存関数（toggleReg / goStep2）は変更せず、
-   goStep2 の成功直後に onStep1Continue(booking) を呼ぶ形で接続する。
    依存：config.js → auth-client.js → wizard-auth.js の順に読み込む。
    ============================================================ */
 window.AmpAuth = (function () {
@@ -215,7 +216,9 @@ window.AmpAuth = (function () {
      ========================================================== */
 
   /**
-   * ステップ1「保険プランの選択へ」が押され、バリデーションを通過した直後に呼ぶ。
+   * 【旧フロー互換】ステップ1で登録方法を選んで進む方式のための入口。
+   * 現行ウィザードは登録を「登録・お支払い」ステップで行うため使わない
+   * （登録は registerMethod、起動は wizard-booking.js が担当）。
    * @param {object} booking - ウィザードの booking オブジェクト（reg に選択状態）
    * @returns {Promise<{mode:string, userId?:string, methods:object}>}
    *   mode: "selection-only"      … API未設定。従来動作のまま進んでよい
@@ -262,11 +265,11 @@ window.AmpAuth = (function () {
   }
 
   /**
-   * ステップ1で登録方法のカードがタップされ、選択状態になった直後に呼ぶ。
+   * 「登録・お支払い」ステップで登録ボタンが押されたときに呼ぶ。
    * その場で該当する方法の登録を開始する（パスキー＝モーダル、Facebook＝OAuth遷移）。
    * @param {string} key - "passkey" | "facebook"
    * @param {object} booking - ウィザードの booking オブジェクト
-   * @returns {Promise<{mode:string, userId?:string, methods:object}>} onStep1Continue と同じ形式
+   * @returns {Promise<{mode:string, userId?:string, methods:object}>}
    */
   function registerMethod(key, booking) {
     if (!configured()) {
@@ -349,15 +352,23 @@ window.AmpAuth = (function () {
 
   /**
    * 保険の加入詳細スクリーンショットをアップロードする。
+   * bookingRef を渡すと予約レコードへ紐付けて保存される（統合された
+   * 「保険」ステップは支払い後に予約番号が確定しているため、それを使う）。
+   * 戻り値にはサーバーの判定ステータス（status / message。借り手向け文言は
+   * サーバー側 renterMessage のものをそのまま返す）を含める。
    * 未設定（デプロイ前）はローカル保存にフォールバックし {mode:"local"} を返す。
    */
-  function uploadInsurance(dataUrl) {
+  function uploadInsurance(dataUrl, bookingRef) {
     if (!configured() || !C.uploadInsurance) {
       try { localStorage.setItem("amp_insurance_shot", dataUrl); } catch (e) {}
       return Promise.resolve({ mode: "local" });
     }
-    return C.uploadInsurance(dataUrl, null).then(function (r) {
-      return { mode: "uploaded", id: r && r.id };
+    return C.uploadInsurance(dataUrl, bookingRef || null).then(function (r) {
+      return {
+        mode: "uploaded", id: r && r.id,
+        status: r && r.status, message: r && r.message,
+        uploads: (r && r.uploads) || []
+      };
     });
   }
 
