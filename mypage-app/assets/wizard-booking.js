@@ -1,10 +1,16 @@
 /* ============================================================
-   AMP. 予約ウィザード — 本人確認・お支払い（Stripe）モジュール
+   AMP. 予約ウィザード — お支払い・本人確認（Stripe）モジュール
    ------------------------------------------------------------
    役割:
-   - ステップ3の「ご本人様確認をはじめる」「お支払いへ進む」を
-     Worker の Stripe 系エンドポイント（/api/identity/session、
-     /api/bookings/{bookingNo}/checkout）へ接続する配線だけを提供する。
+   - ステップ3の「お支払いへ進む」を Worker の Stripe Checkout
+     エンドポイント（/api/bookings/{bookingNo}/checkout）へ接続し、
+     支払い完了後の本人確認（/api/identity/session）への導線を
+     完了画面（ステップ5）とマイページに提供する配線だけを行う。
+   - 順序（オーナー決定）: 本人確認は「支払いの後」。
+     ステップ3では先にお支払いだけを進め、本人確認ボタンは出さない。
+     支払い完了後（Checkout から戻ったタイミング）で、本人確認が
+     未完了なら完了画面に本人確認の案内とボタンを表示する。
+     マイページの予約カードにも同じ条件でボタンが出る（mypage.js）。
    - config.js の BOOKING_LIVE が false の間は完全に無効：
      ボタンは index.html の「準備中」表示・無効状態のままで、
      このモジュールは何もしない（DOMも書き換えない）。
@@ -13,7 +19,7 @@
      の案内が隠れる。有効化の前提は Worker 側の STRIPE_API_KEY 登録と
      migrations/0002_stripe.sql の適用（server/README.md 参照）。
    - 金額はサーバー側で再計算されるため、ここでは金額を一切送らない。
-   - 予約番号は、ステップ3で本人確認/支払いを開始する前に、この
+   - 予約番号は、ステップ3で支払いを開始する前に、この
      モジュールが POST /api/bookings で仮予約レコード（provisional）を
      作成して setBookingRef() で保持する（sessionStorage にも保存し、
      Stripe からの戻りでも使えるようにする）。サーバー側で同一内容の
@@ -55,8 +61,11 @@ window.AmpBooking = (function () {
   }
 
   function note(text) {
-    var el = document.getElementById("step3-booking-note");
-    if (el) { el.textContent = text || ""; el.style.display = text ? "block" : "none"; }
+    /* ステップ3用と完了画面（本人確認）用の両方の受け皿に書く */
+    ["step3-booking-note", "cf-identity-note"].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) { el.textContent = text || ""; el.style.display = text ? "block" : "none"; }
+    });
   }
 
   /* ウィザードの現在の選択値 { date, startTime, durationHours } を返す。
@@ -169,11 +178,21 @@ window.AmpBooking = (function () {
     });
   }
 
-  /* BOOKING_LIVE のときだけ、ステップ3のダミーを実ボタンへ置き換える */
+  /* BOOKING_LIVE のときだけ、ステップ3のダミーを実ボタンへ置き換える。
+     本人確認は支払いの後のため、ステップ3では本人確認ボタンを出さず、
+     お支払いボタンだけを有効化して順序の案内を表示する。 */
   function activateStep3() {
     if (!live()) return;
     var noteBox = document.getElementById("step3-preparing-note");
     if (noteBox) noteBox.style.display = "none";
+
+    /* 本人確認ボタン（ダミー）はステップ3では非表示にする */
+    var idSpan = document.getElementById("btn-identity");
+    if (idSpan) {
+      idSpan.style.display = "none";
+      var wrap = idSpan.parentNode;
+      if (wrap && wrap.tagName === "P") wrap.style.display = "none";
+    }
 
     var mk = function (spanId, label, handler) {
       var span = document.getElementById(spanId);
@@ -188,23 +207,91 @@ window.AmpBooking = (function () {
       });
       span.replaceWith(btn);
     };
-    mk("btn-identity", "ご本人様確認をはじめる", startIdentity);
     mk("btn-payment", "お支払いへ進む", startPayment);
 
-    if (!document.getElementById("step3-booking-note")) {
-      var p = document.createElement("p");
-      p.id = "step3-booking-note";
-      p.style.cssText = "font-size:13px;color:var(--sub);margin-top:12px;display:none";
-      var anchor = document.getElementById("btn-payment");
-      if (anchor && anchor.parentNode) anchor.parentNode.appendChild(p);
+    var anchor = document.getElementById("btn-payment");
+    if (anchor && anchor.parentNode) {
+      if (!document.getElementById("step3-order-note")) {
+        var guide = document.createElement("p");
+        guide.id = "step3-order-note";
+        guide.style.cssText = "font-size:13px;color:var(--sub);margin-top:12px";
+        guide.textContent = "お支払い完了後に本人確認（免許証）へ進みます。お支払いが終わると、完了画面とマイページから本人確認ができます。";
+        anchor.parentNode.appendChild(guide);
+      }
+      if (!document.getElementById("step3-booking-note")) {
+        var p = document.createElement("p");
+        p.id = "step3-booking-note";
+        p.style.cssText = "font-size:13px;color:var(--sub);margin-top:12px;display:none";
+        anchor.parentNode.appendChild(p);
+      }
     }
+  }
+
+  /* ---------- Stripe からの戻り（支払い完了後・本人確認の戻り） ---------- */
+
+  /* 完了画面（ステップ5）に本人確認の案内を表示する。
+     verified なら完了メッセージのみ、未完了ならボタンも出す。 */
+  function showCompletionIdentity(identity) {
+    var box = document.getElementById("cf-identity");
+    if (!box) return;
+    if (typeof window.goStep === "function") window.goStep(5);
+    var verified = !!(identity && identity.verified);
+    var text = document.getElementById("cf-identity-text");
+    var btn = document.getElementById("cf-identity-btn");
+    if (verified) {
+      if (text) text.textContent = "お支払いと本人確認が完了しています。";
+      if (btn) btn.style.display = "none";
+    } else {
+      if (text) text.textContent = "お支払いが完了しました。続いて、運転免許証による本人確認をお願いします（スマートフォンで免許証を撮影するだけ、通常1〜3分ほどで終わります）。";
+      if (btn) btn.style.display = "";
+    }
+    box.style.display = "";
+    /* goStep(5) が仮の番号で上書きするため、実際の予約番号で直す */
+    var no = getBookingRef();
+    var cfNo = document.getElementById("cf-no");
+    if (no && cfNo) cfNo.textContent = no;
+  }
+
+  /* Checkout の success 戻り（?checkout=success&booking=...）を検知し、
+     支払い状態を確認して、paid なら完了画面へ本人確認の案内を出す。
+     本人確認から戻った場合も同じURLで戻るため、そのときは
+     identity/status の結果（verified）表示に切り替わる。 */
+  function handleReturn() {
+    if (!live()) return;
+    var qs;
+    try { qs = new URLSearchParams(location.search || ""); } catch (e) { return; }
+    if (qs.get("checkout") !== "success") return;
+    var no = qs.get("booking") || getBookingRef();
+    if (!no) return;
+    setBookingRef(no);
+    refreshStatuses().then(function (st) {
+      if (!st || !st.payment || !st.payment.paid) return;
+      showCompletionIdentity(st.identity);
+    }).catch(function () { /* 確認できなくても画面は壊さない */ });
+  }
+
+  /* 完了画面の本人確認ボタンの配線 */
+  function wireCompletionIdentity() {
+    var btn = document.getElementById("cf-identity-btn");
+    if (!btn || btn.dataset.ampWired) return;
+    btn.dataset.ampWired = "1";
+    btn.addEventListener("click", function () {
+      btn.disabled = true;
+      startIdentity().then(function () { btn.disabled = false; });
+    });
   }
 
   if (typeof document !== "undefined") {
     if (document.readyState === "loading") {
-      document.addEventListener("DOMContentLoaded", activateStep3);
+      document.addEventListener("DOMContentLoaded", function () {
+        activateStep3();
+        wireCompletionIdentity();
+        handleReturn();
+      });
     } else {
       activateStep3();
+      wireCompletionIdentity();
+      handleReturn();
     }
   }
 
