@@ -30,7 +30,17 @@ window.AMP_CONFIG = {
   MYPAGE_URL: "https://rffw9yjhkb-cmyk.github.io/amp/mypage-app/mypage.html",
 
   /* オーナーの Instagram DM */
-  INSTAGRAM_DM_URL: "https://ig.me/m/tesla_model3.chuo"
+  INSTAGRAM_DM_URL: "https://ig.me/m/tesla_model3.chuo",
+
+  /* 予約ステップ3（Stripe 本人確認・お支払い）の本番有効化フラグ。
+     false の間はボタンは「準備中」表示・無効のままで、配線
+     （wizard-booking.js）は一切動作しない。
+     有効化の条件：Worker に STRIPE_API_KEY（制限付きキー）を登録し、
+     migrations/0002_stripe.sql を適用済みであること。
+     true に変えるだけでステップ3の2ボタンが有効になる。
+     本人確認/支払いの開始前に、wizard-booking.js が POST /api/bookings
+     で仮予約（provisional）を作成して予約番号を確保する。 */
+  BOOKING_LIVE: true
 };
 
 /* 認証APIが設定済みかどうか（モックモード判定に使用） */
@@ -45,4 +55,11 @@ window.AMP_FACEBOOK_CONFIGURED = function () {
   if (!window.AMP_AUTH_CONFIGURED()) return false;
   var id = window.AMP_CONFIG && window.AMP_CONFIG.FACEBOOK_APP_ID;
   return !!id && String(id).indexOf("YOUR") < 0;
+};
+
+/* 予約の本人確認・お支払い（Stripe）が本番有効化されているかどうか
+   （認証API設定済み かつ BOOKING_LIVE が true のときだけ有効） */
+window.AMP_BOOKING_LIVE = function () {
+  if (!window.AMP_AUTH_CONFIGURED()) return false;
+  return !!(window.AMP_CONFIG && window.AMP_CONFIG.BOOKING_LIVE === true);
 };
