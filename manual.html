@@ -29,6 +29,7 @@
   .m-sec{border-top:1px solid var(--line);padding:26px 0 6px;margin-top:26px}
   .m-sec h2{font-size:15px;font-weight:400;letter-spacing:.14em;margin-bottom:10px}
   .m-sec h2 .en{display:block;font-size:9.5px;letter-spacing:.3em;text-transform:uppercase;color:var(--faint);margin-top:3px}
+  .m-sec h3{font-size:12.5px;font-weight:400;letter-spacing:.18em;color:var(--text);margin:20px 0 2px}
   .m-sec p,.m-sec li{font-size:13.5px;color:var(--sub);letter-spacing:.03em;line-height:1.95}
   .m-sec p b,.m-sec li b{color:var(--text);font-weight:400}
   .m-sec ul{list-style:none}
@@ -76,12 +77,117 @@
 
   <div class="m-sec">
     <h2>オートパイロット（オートステア）の使い方とコツ<span class="en">Autopilot / Autosteer</span></h2>
+    <p>オートステアは、高速道路などの自動車専用道で、車線の中央維持と、前走車に合わせた加減速を車が手伝う運転支援機能です。長距離の運転がぐっと楽になりますが、誤った使い方をすると警告が出たり、機能が使えなくなったりします。以下の手順とコツをご確認ください。</p>
+
+    <h3>1. 使う前の設定</h3>
     <ul>
-      <li>使い方は、走行中に<b>ハンドル右側のスクロールボタンを押す</b>だけです。車線の中央維持と、前走車に合わせた加減速を車が手伝います。解除はブレーキを踏むか、もう一度ボタンを押します。</li>
-      <li><b>一般道でのご利用はお控えください。</b>オートステアは高速道路などの自動車専用道向けの機能で、信号・交差点・歩行者には対応していません。</li>
+      <li>使う前に、画面の<b>「コントロール」＞「オートパイロット」</b>で、<b>「オートステア（ベータ）」がオン</b>になっていることをご確認ください。</li>
+      <li>起動のしかたは、同じ画面の<b>「オートパイロットの起動」</b>で選べます。<b>「1回押し」</b>は右ボタンを1回押すだけで開始、<b>「2回押し」</b>は2回続けて押すと開始します（「2回押し」のときに1回だけ押すと、速度を維持するクルーズコントロールだけが働きます）。</li>
+      <li><b>シートベルトを締めていないと起動しません。</b>ヘッドライトは「オート」または「オン」にしてください。</li>
+    </ul>
+
+    <h3>2. 起動のしかた</h3>
+    <ul>
+      <li>車線のはっきりした道で、<b>ハンドル右側のスクロールボタンを押す</b>だけです（「2回押し」設定のときは2回続けて）。チャイムが鳴り、画面のハンドルマークが<b>青く</b>なれば作動中です。</li>
+      <li>画面上部のハンドルマークが<b>灰色のときは「使える状態」</b>、<b>青いときは「作動中」</b>です。作動中は、画面に表示される車線も青くなります。</li>
+      <li>使える速度は<b>30〜140km/h</b>です（前走車が近くにいる場合は、もっと低速でも使えます）。</li>
+    </ul>
+    <figure style="margin:16px 0 10px">
+      <svg viewBox="0 0 640 300" role="img" aria-label="画面表示のイラスト：青いハンドルマークと青い車線" style="width:100%;height:auto;display:block;border:1px solid var(--line)" font-family="Helvetica Neue, Helvetica, Arial, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'Yu Gothic', sans-serif">
+        <rect x="60" y="25" width="520" height="250" rx="18" fill="#FAF9F6" stroke="#CFCBC0" stroke-width="2"/>
+        <!-- gear -->
+        <text x="88" y="58" font-size="16" fill="#141414" font-weight="500">D</text>
+        <!-- steering icon: blue = active -->
+        <g fill="none" stroke="#3E6AE1" stroke-width="2.5">
+          <circle cx="128" cy="48" r="12"/>
+          <path d="M128 48 L128 40 M128 48 L119 54 M128 48 L137 54"/>
+        </g>
+        <circle cx="128" cy="48" r="3" fill="#3E6AE1"/>
+        <text x="128" y="86" font-size="10.5" fill="#3E6AE1" text-anchor="middle">青：作動中</text>
+        <!-- steering icon: gray = available -->
+        <g fill="none" stroke="#A3A3A3" stroke-width="2.5">
+          <circle cx="182" cy="48" r="12"/>
+          <path d="M182 48 L182 40 M182 48 L173 54 M182 48 L191 54"/>
+        </g>
+        <circle cx="182" cy="48" r="3" fill="#A3A3A3"/>
+        <text x="182" y="86" font-size="10.5" fill="#6E6E6E" text-anchor="middle">灰色：利用可能</text>
+        <!-- speed -->
+        <text x="330" y="62" font-size="27" fill="#141414" text-anchor="middle" font-weight="500">100</text>
+        <text x="330" y="84" font-size="10.5" fill="#6E6E6E" text-anchor="middle">km/h</text>
+        <text x="556" y="56" font-size="11" fill="#3E6AE1" text-anchor="end">車線も青く表示</text>
+        <!-- road -->
+        <path d="M196 262 L282 118" stroke="#DDD9CF" stroke-width="3" fill="none"/>
+        <path d="M444 262 L358 118" stroke="#DDD9CF" stroke-width="3" fill="none"/>
+        <path d="M252 262 L306 118" stroke="#3E6AE1" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+        <path d="M388 262 L334 118" stroke="#3E6AE1" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+        <!-- car -->
+        <g transform="translate(-214,6)">
+          <path d="M504 232 c3 -12 13 -17 21 -19 c6 -7 20 -7 26 0 c9 2 16 8 18 19 l1 7 c0 3 -2 4 -4 4 h-5 a10 10 0 0 0 -20 0 h-10 a10 10 0 0 0 -20 0 h-4 c-2 0 -4 -1 -4 -4 z" fill="#141414"/>
+          <path d="M524 214 c5 -4 17 -4 22 0 l4 6 h-30 z" fill="#FAF9F6" opacity="0.85"/>
+          <circle cx="521" cy="243" r="6.5" fill="#141414"/>
+          <circle cx="551" cy="243" r="6.5" fill="#141414"/>
+        </g>
+      </svg>
+      <figcaption style="font-size:11.5px;color:var(--faint);letter-spacing:.05em;margin-top:8px">作動中は、画面上部のハンドルマークと車線が青く表示されます。</figcaption>
+    </figure>
+
+    <h3>3. 走行中の調整</h3>
+    <ul>
+      <li><b>速度</b>：右スクロールホイールを<b>上に回すと上げ、下に回すと下げ</b>られます。</li>
+      <li><b>車間距離</b>：右スクロールボタンを<b>左右に倒す</b>と、前走車との間隔を変えられます。画面に現在の設定が表示されます。</li>
+    </ul>
+    <figure style="margin:16px 0 10px">
+      <svg viewBox="0 0 640 320" role="img" aria-label="ハンドル右側スクロールボタンの操作イラスト" style="width:100%;height:auto;display:block;border:1px solid var(--line)" font-family="Helvetica Neue, Helvetica, Arial, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'Yu Gothic', sans-serif">
+        <!-- steering wheel -->
+        <circle cx="185" cy="165" r="120" fill="#FAF9F6" stroke="#CFCBC0" stroke-width="2"/>
+        <circle cx="185" cy="165" r="120" fill="none" stroke="#DDD9CF" stroke-width="12"/>
+        <circle cx="185" cy="165" r="30" fill="#F1EFE8" stroke="#CFCBC0" stroke-width="1.5"/>
+        <!-- left spoke + turn signal buttons -->
+        <rect x="68" y="152" width="88" height="26" rx="12" fill="#F1EFE8" stroke="#CFCBC0" stroke-width="1.5"/>
+        <rect x="82" y="157" width="24" height="16" rx="5" fill="#FFFFFF" stroke="#A3A3A3" stroke-width="1.2"/>
+        <path d="M97 161 l-5 4 5 4" fill="none" stroke="#141414" stroke-width="1.8" stroke-linecap="round"/>
+        <rect x="112" y="157" width="24" height="16" rx="5" fill="#FFFFFF" stroke="#A3A3A3" stroke-width="1.2"/>
+        <path d="M121 161 l5 4 -5 4" fill="none" stroke="#141414" stroke-width="1.8" stroke-linecap="round"/>
+        <!-- right spoke -->
+        <rect x="214" y="152" width="88" height="26" rx="12" fill="#F1EFE8" stroke="#CFCBC0" stroke-width="1.5"/>
+        <circle cx="238" cy="165" r="6" fill="#CFCBC0"/>
+        <!-- right scroll wheel (highlighted) -->
+        <rect x="272" y="118" width="34" height="94" rx="16" fill="none" stroke="#141414" stroke-width="2"/>
+        <rect x="280" y="126" width="18" height="78" rx="9" fill="#141414"/>
+        <g stroke="#FAF9F6" stroke-width="1.6">
+          <line x1="283" y1="142" x2="295" y2="142"/>
+          <line x1="283" y1="156" x2="295" y2="156"/>
+          <line x1="283" y1="170" x2="295" y2="170"/>
+          <line x1="283" y1="184" x2="295" y2="184"/>
+        </g>
+        <!-- callouts -->
+        <path d="M306 132 L344 100" stroke="#CFCBC0" stroke-width="1.5" fill="none"/>
+        <text x="352" y="94" font-size="14.5" fill="#141414">押す</text>
+        <text x="352" y="114" font-size="12" fill="#6E6E6E">オートステアの開始／解除</text>
+        <path d="M306 165 L344 165" stroke="#CFCBC0" stroke-width="1.5" fill="none"/>
+        <text x="352" y="159" font-size="14.5" fill="#141414">上下に回す</text>
+        <text x="352" y="179" font-size="12" fill="#6E6E6E">速度を上げる／下げる</text>
+        <path d="M306 198 L344 230" stroke="#CFCBC0" stroke-width="1.5" fill="none"/>
+        <text x="352" y="224" font-size="14.5" fill="#141414">左右に倒す</text>
+        <text x="352" y="244" font-size="12" fill="#6E6E6E">車間距離の調整</text>
+      </svg>
+      <figcaption style="font-size:11.5px;color:var(--faint);letter-spacing:.05em;margin-top:8px">ハンドル右側のスクロールボタンひとつで、開始・速度・車間の操作ができます。</figcaption>
+    </figure>
+
+    <h3>4. 解除のしかた</h3>
+    <ul>
+      <li><b>ブレーキを踏む</b>／<b>右スクロールボタンをもう一度押す</b>／<b>ハンドルを自分で切る</b>、のいずれでも解除されます。</li>
+      <li>解除されると、アクセルを離したときと同じように回生ブレーキで減速します。後続車にご注意ください。</li>
+      <li><b>車線変更をするときは、ご自身でハンドルを操作してください。</b>その際オートステアは解除されます。車線変更のあと、必要ならもう一度ボタンを押せば再開できます。</li>
+    </ul>
+
+    <h3>5. コツと注意</h3>
+    <ul>
+      <li><b>一般道でのご利用はお控えください。</b>オートステアは高速道路などの自動車専用道向けの機能で、信号・交差点・歩行者には対応していません。車線がはっきり見える道でお使いください。雨や霧で車線が見えにくいとき、出口や合流の付近でも、無理に使わずご自身で操作してください。</li>
       <li><b>絶対に前を見続けてください。</b>車内カメラがドライバーの視線を見ています。スマホや画面へのよそ見が続くと警告が出ます。</li>
       <li><b>ハンドルには常に軽く手を添え、一定の負荷（トルク）をかけ続けてください。</b>ただ触れているだけでは検知されず、警告が出ることがあります。</li>
       <li>負荷のかけ方のコツ：ハンドルの片側（左手なら8時、右手なら4時あたりの位置）に手を置き、<b>手の重さを預けるように、軽く回す方向へ力をかけ続けてください</b>。両手で均等に持つと力が打ち消し合って検知されにくくなります。強く回す必要はありません。逆に力を入れすぎるとオートステアが解除されるので、軽くが目安です。</li>
+      <li><b>不意の減速に備えてください。</b>まれに、必要のない場面で車が急に減速することがあります（ファントムブレーキ）。後続車との車間を意識し、いつでもアクセルを踏んで加速に戻れるよう備えてください。</li>
       <li>警告を無視すると、その場でオートステアが強制解除されます。<b>強制解除が複数回たまると、約1週間オートパイロットが使えなくなります。</b>他のご利用者様にも大変ご迷惑がかかりますので、<b>警告が1度でも出たら、それ以上のオートステアのご利用はお控えください。</b>また、オートステアが利用できなくなった場合は営業に支障が出るため、<b>その期間の営業損失分を請求させていただく場合があります。</b></li>
       <li>あくまで運転支援です。いつでもご自身でハンドル・ブレーキを操作できる状態でご利用ください。</li>
     </ul>
@@ -112,15 +218,6 @@
       <li>スーパーチャージャーは、ケーブルを差すだけで充電が始まります。終わったらケーブルのボタンを押しながら抜き、元のホルダーに戻してください。</li>
       <li><b>充電が完了したら、速やかに車両の移動をお願いします。</b>完了後5分を過ぎてもそのまま停めていると、Teslaの定めるアイドル料金（放置料金）が発生します。ステーションが半分以上埋まっているときは<b>1分50円</b>、満車のときは<b>1分100円</b>です。<b>発生した場合は、実費でご精算いただきます。</b></li>
       <li>ご返却時は、充電<b>75%程度</b>を目安にお願いします（充電代は料金に含まれています）。</li>
-    </ul>
-  </div>
-
-  <div class="m-sec">
-    <h2>トランク・収納<span class="en">Trunk / Storage</span></h2>
-    <ul>
-      <li>後ろのトランクは、画面または車両後方のボタンで開きます。</li>
-      <li>前のトランク（フランク）とグローブボックスは、画面の「コントロール」から開けます。</li>
-      <li>スマホは、車内前方のセンターコンソールのスペースに置くだけで充電できます（ワイヤレス充電）。</li>
     </ul>
   </div>
 
