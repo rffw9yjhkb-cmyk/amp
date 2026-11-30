@@ -294,15 +294,15 @@
       <div class="step-row rv">
         <p class="snum">01</p>
         <div>
-          <h4>日時と保険プランを選ぶ</h4>
-          <p>Reserveから日時を選び、保険プランを選択します（保険はPayPayほけん「あんしんドライブ」）。その場で、あなた専用のマイページ登録（パスキー／Facebook、両方選べます）もできます。</p>
+          <h4>日時を選ぶ</h4>
+          <p>Reserveから、ご利用の日時と時間を選んでください。</p>
         </div>
       </div>
       <div class="step-row rv">
         <p class="snum">02</p>
         <div>
-          <h4>ご本人様確認とお支払い（レンタカー分）＝仮予約</h4>
-          <p>運転免許証によるご本人様確認（Stripe Identity）と、レンタカー料金のクレジットカードでのお支払い（Stripe）を行います。保険料はPayPayアプリで別途お支払いいただきます。この時点では「仮予約」で、お申し込み後の保険の画像確認が完了すると「確定予約」になります。</p>
+          <h4>マイページ登録とお支払い（レンタカー分）＝仮予約</h4>
+          <p>あなた専用のマイページ登録（パスキー／Facebook）を行い、レンタカー料金をクレジットカード（Stripe）でお支払いいただきます。運転免許証によるご本人様確認（Stripe Identity）は、お支払い完了後に行います。保険料はPayPayアプリで別途お支払いいただきます。この時点では「仮予約」で、お申し込み後の保険の画像確認が完了すると「確定予約」になります。</p>
         </div>
       </div>
       <div class="step-row rv">
@@ -374,11 +374,11 @@
     <div class="wizard">
       <div class="progress">
         <div id="prog-1" class="on"><span class="pnum">1</span><span class="plabel">日時</span></div>
-        <div id="prog-2"><span class="pnum">2</span><span class="plabel">保険</span></div>
-        <div id="prog-3"><span class="pnum">3</span><span class="plabel">ご本人様確認<br>お支払い</span></div>
-        <div id="prog-4"><span class="pnum">4</span><span class="plabel">加入確認</span></div>
-        <div id="prog-5"><span class="pnum">5</span><span class="plabel">申し込み完了</span></div>
+        <div id="prog-2"><span class="pnum">2</span><span class="plabel">登録・お支払い</span></div>
+        <div id="prog-3"><span class="pnum">3</span><span class="plabel">保険</span></div>
+        <div id="prog-4"><span class="pnum">4</span><span class="plabel">申し込み完了</span></div>
       </div>
+      <p id="reg-note" style="display:none;color:var(--sub);font-size:13px;margin-bottom:14px;line-height:1.9"></p>
 
       <!-- Step 1 -->
       <div class="pane on" id="pane-1">
@@ -417,39 +417,55 @@
             </select>
           </div>
         </div>
-        <div style="margin-top:36px">
-          <label class="flabel">My Page — ワンタッチマイページ登録</label>
-          <p style="color:var(--sub);font-size:13px;margin-bottom:16px">ご予約の確認や保険の状況は、あなた専用のマイページでご覧いただけます。ログイン方法を選んでください（両方選べます）。</p>
-          <div id="reg-passkey" class="plan-opt" onclick="toggleReg('passkey')">
-            <div class="p-head">
-              <span class="p-name">パスキーで登録</span>
-              <span class="p-price">おすすめ<span class="badge" id="reg-badge-passkey" style="display:none">完了済み</span></span>
-            </div>
-            <ul>
-              <li>Face ID・指紋認証でログインできます。パスワードは不要です</li>
-            </ul>
-          </div>
-          <div id="reg-facebook" class="plan-opt" onclick="toggleReg('facebook')">
-            <div class="p-head">
-              <span class="p-name">Facebookで登録</span>
-              <span class="p-price">ワンタッチ<span class="badge" id="reg-badge-facebook" style="display:none">完了済み</span></span>
-            </div>
-            <ul>
-              <li>お持ちのFacebookアカウントで、そのままログインできます</li>
-            </ul>
-          </div>
-        </div>
         <p class="err" id="err-1">日時が選択されていません。</p>
-        <p class="err" id="err-reg">マイページのログイン方法を1つ以上選んでください。</p>
-        <p id="reg-note" style="display:none;color:var(--sub);font-size:13px;margin-top:14px;line-height:1.9"></p>
         <div class="btn-row">
-          <button class="btn-main" onclick="goStep2()">保険プランの選択へ</button>
+          <button class="btn-main" onclick="goStep2()">マイページ登録・お支払いへ</button>
         </div>
       </div>
 
-      <!-- Step 2 -->
+      <!-- Step 2：登録・お支払い -->
       <div class="pane" id="pane-2">
-        <h3>保険プランの選択</h3>
+        <h3>お支払い（レンタカー分）</h3>
+        <p style="color:var(--sub);font-size:13px;margin-bottom:18px">このステップが完了した時点では<b style="color:var(--text)">「仮予約」</b>です。お申し込みのあと、保険の画像確認が完了すると<b style="color:var(--text)">「確定予約」</b>になります。</p>
+        <p style="color:var(--sub);font-size:13px;margin-bottom:18px">ご予約にはマイページ登録（無料）が必要です。お名前（ニックネーム可）だけで登録できます（メールアドレスは不要です）。すでに登録済みの方は、そのままお支払いへ進めます。</p>
+        <dl class="summary" style="margin-bottom:26px">
+          <div class="row"><dt>Date</dt><dd id="id-date">—</dd></div>
+          <div class="row"><dt>Price</dt><dd id="id-price">—</dd></div>
+          <div class="row"><dt>Insurance</dt><dd id="id-ins">—</dd></div>
+        </dl>
+        <p style="font-size:14px;color:var(--sub)">
+          安全なご利用のため、クレジットカードでのお支払い（Stripe）と、運転免許証によるご本人様確認（Stripe Identity）をお願いしています。まずはお支払いをお願いします。ここでお支払いいただくのはレンタカー料金のみです（保険料は次のステップで、PayPayアプリから別途お支払いください）。お支払い完了後に本人確認（免許証）へ進みます。お支払いが完了すると、次の保険の手続きへ進めます。
+        </p>
+        <p style="font-size:13px;color:var(--sub);margin-top:12px">
+          本人確認はお支払いの後で、スマートフォンで免許証を撮影するだけです。書類の自動判定が基本なので、通常は<b style="color:var(--text)">1〜3分ほど</b>で終わります（写真が不鮮明な場合など、まれに確認に1〜2営業日かかることがあります）。
+        </p>
+        <div class="warnbox" id="step3-preparing-note" style="margin-top:20px">
+          <p class="w-title">現在は準備中です</p>
+          <p>ご本人様確認・決済の受付開始までは、InstagramのDMでご案内しています。開始後は、この画面からそのままお手続きいただけます。</p>
+        </div>
+        <p style="margin-top:22px">
+          <span class="btn-main" id="btn-identity" style="opacity:.45;pointer-events:none">ご本人様確認をはじめる（準備中）</span>
+        </p>
+        <p style="margin-top:14px">
+          <span class="btn-main" id="btn-payment" style="opacity:.45;pointer-events:none">お支払いへ進む（準備中）</span>
+        </p>
+        <div class="btn-row">
+          <button class="btn-ghost" onclick="goStep(1)">戻る</button>
+          <button class="btn-main" onclick="goStep3()">保険の手続きへ</button>
+        </div>
+      </div>
+
+      <!-- Step 3：保険（プラン選択＋加入確認） -->
+      <div class="pane" id="pane-3">
+        <h3>保険プランの選択と加入確認</h3>
+        <!-- 本人確認（支払い完了後に wizard-booking.js が表示する） -->
+        <div id="ins-identity" style="display:none;margin-bottom:26px">
+          <p id="ins-identity-text" style="color:var(--text);font-size:14px;line-height:1.9"></p>
+          <p style="margin-top:14px">
+            <button class="btn-main" type="button" id="ins-identity-btn">本人確認をする（免許証）</button>
+          </p>
+          <p id="ins-identity-note" style="font-size:13px;color:var(--sub);margin-top:12px;display:none"></p>
+        </div>
         <p style="color:var(--sub);font-size:13px;margin-bottom:22px">
           ご利用には、ワンデー保険への加入が必要です。PayPayユーザーなら1分で有効化可能な「あんしんドライブ」を推奨していますが、その他のワンデー保険でもご利用いただけます。
           相手への賠償（対人・対物）は<b style="color:var(--text)">全プラン無制限</b>です。プランで違うのは「車そのものの補償」だけです。まず比較表で違いをご確認ください。
@@ -543,7 +559,7 @@
           <div class="row"><dt>保険料</dt><dd id="tot-ins">プランを選ぶと表示されます</dd></div>
           <div class="row tot-row"><dt>合計</dt><dd id="tot-all">—</dd></div>
         </dl>
-        <p class="fineprint" style="margin-top:12px">合計は、レンタカー料金と保険料を合わせた目安です。レンタカー料金は次のステップでカード払い、保険料はPayPayアプリで別途お支払いいただきます。</p>
+        <p class="fineprint" style="margin-top:12px">合計は、レンタカー料金と保険料を合わせた目安です。レンタカー料金は前のステップでカード払い、保険料はPayPayアプリで別途お支払いいただきます。</p>
         <div class="warnbox" style="margin-top:20px">
           <p class="w-title">期間とプランの選択にご注意ください</p>
           <p>プランを選択したページの下の方に、期間（開始日時と長さ）を選択する画面が出てきます。ご予約の日時・プランと一致しているか、必ずご確認ください。内容は自動で文字認識・照合しているため、条件が異なるとご予約をお通しできません。時間に余裕を持ってお申し込みください。なお、不一致があった場合は相違点をご連絡しますので、修正のうえ再度アップロードしてください。</p>
@@ -555,46 +571,8 @@
           <a class="link-quiet" href="https://paypay.ne.jp/article/0077/" target="_blank" rel="noopener">あんしんドライブについて（PayPay）</a>
         </p>
         <p class="err" id="err-2">保険プランを選んでください。</p>
-        <div class="btn-row">
-          <button class="btn-ghost" onclick="goStep(1)">戻る</button>
-          <button class="btn-main" onclick="goStep3()">お支払い・ご本人様確認へ</button>
-        </div>
-      </div>
 
-      <!-- Step 3 -->
-      <div class="pane" id="pane-3">
-        <h3>お支払いとご本人様確認（レンタカー分）</h3>
-        <p style="color:var(--sub);font-size:13px;margin-bottom:18px">このステップが完了した時点では<b style="color:var(--text)">「仮予約」</b>です。お申し込みのあと、保険の画像確認が完了すると<b style="color:var(--text)">「確定予約」</b>になります。</p>
-        <dl class="summary" style="margin-bottom:26px">
-          <div class="row"><dt>Date</dt><dd id="id-date">—</dd></div>
-          <div class="row"><dt>Price</dt><dd id="id-price">—</dd></div>
-          <div class="row"><dt>Insurance</dt><dd id="id-ins">—</dd></div>
-        </dl>
-        <p style="font-size:14px;color:var(--sub)">
-          安全なご利用のため、クレジットカードでのお支払い（Stripe）と、運転免許証によるご本人様確認（Stripe Identity）をお願いしています。まずはお支払いをお願いします。ここでお支払いいただくのはレンタカー料金のみです（保険料は次のステップで、PayPayアプリから別途お支払いください）。お支払い完了後に本人確認（免許証）へ進みます。お支払いと本人確認が完了すると、次の加入確認へ進めます。
-        </p>
-        <p style="font-size:13px;color:var(--sub);margin-top:12px">
-          本人確認はお支払いの後で、スマートフォンで免許証を撮影するだけです。書類の自動判定が基本なので、通常は<b style="color:var(--text)">1〜3分ほど</b>で終わります（写真が不鮮明な場合など、まれに確認に1〜2営業日かかることがあります）。
-        </p>
-        <div class="warnbox" id="step3-preparing-note" style="margin-top:20px">
-          <p class="w-title">現在は準備中です</p>
-          <p>ご本人様確認・決済の受付開始までは、InstagramのDMでご案内しています。開始後は、この画面からそのままお手続きいただけます。</p>
-        </div>
-        <p style="margin-top:22px">
-          <span class="btn-main" id="btn-identity" style="opacity:.45;pointer-events:none">ご本人様確認をはじめる（準備中）</span>
-        </p>
-        <p style="margin-top:14px">
-          <span class="btn-main" id="btn-payment" style="opacity:.45;pointer-events:none">お支払いへ進む（準備中）</span>
-        </p>
-        <div class="btn-row">
-          <button class="btn-ghost" onclick="goStep(2)">戻る</button>
-          <button class="btn-main" onclick="goStep4()">保険の加入確認へ</button>
-        </div>
-      </div>
-
-      <!-- Step 4 -->
-      <div class="pane" id="pane-4">
-        <h3>保険の加入確認</h3>
+        <h3 style="margin-top:44px">保険の加入確認</h3>
         <p style="font-size:14px;color:var(--text);margin-bottom:14px">あなたが選択したのは、こちらの内容です。</p>
         <dl class="summary" style="margin-bottom:26px">
           <div class="row"><dt>プラン</dt><dd id="sum-plan">—</dd></div>
@@ -615,6 +593,7 @@
           <button class="btn-main" type="button" onclick="document.getElementById('ins-file').click()">スクリーンショットを選ぶ</button>
           <p id="ins-status" style="font-size:13px;color:var(--sub);margin-top:12px"></p>
           <img id="ins-preview" alt="" style="display:none;max-width:250px;width:70vw;height:auto;margin-top:12px;border:1px solid var(--line2)">
+          <p id="ins-judge" style="display:none;font-size:13px;color:var(--sub);margin-top:12px">加入内容の確認：<b id="ins-judge-msg" style="color:var(--text)"></b></p>
           <p class="fineprint" style="margin-top:10px">アップロードした画像はここに表示されます。上の「あなたが選択した内容」と見比べて、相違がないかご確認ください。</p>
           <p class="err" id="err-4" style="display:none">スクリーンショットのアップロードをお願いします</p>
         </div>
@@ -630,14 +609,14 @@
         </figure>
         <p style="font-size:13px;color:var(--sub);margin-top:24px;border:1px solid var(--line2);padding:14px 16px;line-height:1.85">なお、保険でカバーされなかった費用（免責分・上限を超えた分・対象外の損害など）は、理由にかかわらず<b style="color:var(--text)">実費で精算</b>いただきます。</p>
         <div class="btn-row">
-          <button class="btn-ghost" onclick="goStep(3)">戻る</button>
-          <button class="btn-main" onclick="goStep5Check()">予約を申し込む</button>
+          <button class="btn-ghost" onclick="goStep(2)">戻る</button>
+          <button class="btn-main" onclick="goStep4Check()">予約を申し込む</button>
         </div>
         <p class="fineprint">確認からキーの送付まで、自動認識で対応しています🤖<br>何か問題があれば、<a href="https://ig.me/m/tesla_model3.chuo" target="_blank" rel="noopener" style="color:var(--sub);text-decoration:underline">InstagramのDM</a>にてお急ぎご連絡ください。</p>
       </div>
 
-      <!-- Step 5 -->
-      <div class="pane" id="pane-5">
+      <!-- Step 4：申し込み完了 -->
+      <div class="pane" id="pane-4">
         <p class="pop">—</p>
         <p class="confirm-title">予約申し込みが完了しました</p>
         <p style="text-align:center;color:var(--sub);font-size:14px;line-height:1.9;margin-bottom:26px">アップロードいただいた画像の確認（認証）が完了しましたら、正式に予約確定となります。<br>確定のご連絡は、マイページとInstagramのDMでお送りします。</p>
@@ -806,45 +785,19 @@
   }).catch(function(){ renderCalendar(); });
   renderCalendar();
 
-  var booking = { date:"", time:"", dur:0, plan:"", reg:{} };
-  function toggleReg(key){
-    booking.reg[key] = !booking.reg[key];
-    document.getElementById("reg-" + key).classList.toggle("selected", !!booking.reg[key]);
-    if(booking.reg[key]){
-      document.getElementById("err-reg").style.display = "none";
-      /* タップしたその場で登録を開始し、完了したら「完了済み」表示にする */
-      if(window.AmpAuth && AmpAuth.registerMethod){ AmpAuth.registerMethod(key, booking).then(applyRegResult); }
-    }
-  }
-  /* マイページ登録の完了状態（サーバーで確認できた分だけ true になる） */
+  var booking = { date:"", time:"", dur:0, plan:"" };
+  /* マイページ登録の完了状態（サーバーで確認できた分だけ true になる）。
+     登録はステップ2（登録・お支払い）で行い、wizard-booking.js から
+     markRegDone が呼ばれる。完了画面の cf-reg 表示に使う。 */
   var regState = { passkey:false, facebook:false };
   function markRegDone(key){
     regState[key] = true;
-    var b = document.getElementById("reg-badge-" + key);
-    if(b){ b.style.display = ""; }
   }
   function regNote(msg){
     var n = document.getElementById("reg-note");
     if(!n) return;
     if(msg){ n.textContent = msg; n.style.display = "block"; }
     else { n.textContent = ""; n.style.display = "none"; }
-  }
-  /* wizard-auth.js の結果を受けて、ステップ1表示と登録状態へ反映する */
-  function applyRegResult(res){
-    if(!res) return;
-    if(res.methods){
-      if(res.methods.passkey) markRegDone("passkey");
-      if(res.methods.facebook) markRegDone("facebook");
-    }
-    if(res.mode === "facebook-unavailable"){
-      regNote("Facebook登録は現在準備中のためご利用いただけません。ご予約はそのまま進められます（マイページ登録は後からでも行えます）。");
-    } else if(res.mode === "error"){
-      regNote("マイページ登録を完了できませんでした。ご予約はそのまま進められます（登録は後からでも行えます）。");
-    } else if(res.mode === "deferred"){
-      regNote("マイページ登録はスキップしました。ご予約はそのまま進められます（登録は後からでも行えます）。");
-    } else if(res.mode === "signup-completed" || res.mode === "already-signed-in" || res.mode === "passkey-added"){
-      regNote("");
-    }
   }
   var PLANS = {
     ote:    { name:"お手軽プラン", fee24:950,  fee12:750 },
@@ -889,11 +842,16 @@
     var err = document.getElementById("err-1");
     if(!booking.date || !booking.time || !booking.dur){ err.style.display = "block"; return; }
     err.style.display = "none";
-    if(!booking.reg.passkey && !booking.reg.facebook){ document.getElementById("err-reg").style.display = "block"; return; }
-    /* マイページ登録（パスキー/Facebook）をその場で開始。失敗してもウィザードは止めない */
-    if(window.AmpAuth){ AmpAuth.onStep1Continue(booking).then(applyRegResult); }
+    /* ステップ2（登録・お支払い）の概要。保険プランは支払い後の
+       ステップ3で選ぶため、ここでは案内文言だけを出す */
+    document.getElementById("id-date").textContent = fmtDate(booking.date) + " " + booking.time + "〜（" + booking.dur + "時間）";
+    document.getElementById("id-price").textContent = booking.rate ? ("¥" + booking.rate.toLocaleString() + (isWE(booking.date) ? "（土日祝）" : "（平日）")) : "—";
+    document.getElementById("id-ins").textContent = "お支払い後に選択します（次のステップ）";
     updateInsTotal();
     goStep(2);
+    /* 登録状態の確認・仮予約の作成・支払いボタンの有効化は
+       wizard-booking.js がステップ2入場時に行う */
+    if(window.AmpBooking && AmpBooking.onEnterPayment){ AmpBooking.onEnterPayment(); }
   }
   function selectPlan(key){
     booking.plan = key;
@@ -921,6 +879,43 @@
       document.getElementById("plan-notice").style.display = "block";
     }
     updateInsTotal();
+    fillInsSummary();
+  }
+  /* 保険スクショの判定ステータス表示（文言はサーバー側 renterMessage と
+     マイページの表示に合わせる：pass=「確認OK」、
+     needs_review=「スクショを修正するか、承認をお待ちください」） */
+  var INS_JUDGE_MESSAGES = {
+    pass: "確認OK",
+    needs_review: "スクショを修正するか、承認をお待ちください"
+  };
+  function showInsJudge(status, message){
+    var box = document.getElementById("ins-judge");
+    var msg = document.getElementById("ins-judge-msg");
+    if(!box || !msg) return;
+    if(!status){ box.style.display = "none"; return; }
+    msg.textContent = message || INS_JUDGE_MESSAGES[status] || INS_JUDGE_MESSAGES.needs_review;
+    box.style.display = "block";
+  }
+  /* 自分のアップロードの最新判定をサーバーから取り直して表示する
+     （この予約に紐付いたものを優先し、無ければ未紐付けの最新を使う。
+     マイページと同じ判定方法） */
+  function refreshInsJudge(){
+    var C = window.AmpAuthClient;
+    if(!C || !C.myInsurance) return;
+    C.myInsurance().then(function(uploads){
+      if(!uploads || !uploads.length) return;
+      var ref = (window.AmpBooking && AmpBooking.getBookingRef) ? AmpBooking.getBookingRef() : null;
+      var pick = null;
+      for(var i=0;i<uploads.length;i++){
+        if(ref && uploads[i].bookingRef === ref){ pick = uploads[i]; break; }
+      }
+      if(!pick){
+        for(var j=0;j<uploads.length;j++){
+          if(!uploads[j].bookingRef){ pick = uploads[j]; break; }
+        }
+      }
+      if(pick) showInsJudge(pick.status, pick.message);
+    }).catch(function(){ /* 取得できなくても画面は壊さない */ });
   }
   function handleInsFile(input){
     var f = input.files && input.files[0];
@@ -940,37 +935,43 @@
       var prev = document.getElementById("ins-preview");
       prev.src = dataUrl;
       prev.style.display = "block";
-      var done = function(){
+      var done = function(res){
         booking.insuranceUploaded = true;
         document.getElementById("err-4").style.display = "none";
         status.textContent = "アップロードしました。内容を確認します。問題なければこのまま「予約を申し込む」へお進みください。";
+        /* アップロード直後の判定ステータスをその場で表示する */
+        if(res && res.mode === "uploaded"){
+          if(res.status) showInsJudge(res.status, res.message);
+          else refreshInsJudge();
+        }
       };
       if(window.AmpAuth && AmpAuth.uploadInsurance){
-        AmpAuth.uploadInsurance(dataUrl).then(function(){ done(); }).catch(function(){ done(); });
+        /* 支払い済みの予約番号に紐付けてアップロードする */
+        var ref = (window.AmpBooking && AmpBooking.getBookingRef) ? AmpBooking.getBookingRef() : null;
+        AmpAuth.uploadInsurance(dataUrl, ref).then(function(res){ done(res); }).catch(function(){ done(null); });
       } else {
         try { localStorage.setItem("amp_insurance_shot", dataUrl); } catch(e) {}
-        done();
+        done(null);
       }
     };
     img.src = URL.createObjectURL(f);
   }
-  function goStep5Check(){
+  function goStep4Check(){
+    var err2 = document.getElementById("err-2");
+    if(!booking.plan){ err2.textContent = "保険プランを選んでください。"; err2.style.display = "block"; return; }
+    err2.style.display = "none";
     var err = document.getElementById("err-4");
     if(!booking.insuranceUploaded){
       err.textContent = "スクリーンショットのアップロードをお願いします";
       err.style.display = "block";
       return;
     }
-    goStep(5);
+    goStep(4);
   }
   function goStep3(){
-    var err2 = document.getElementById("err-2");
-    if(!booking.plan){ err2.textContent = "保険プランを選んでください。"; err2.style.display = "block"; return; }
-    err2.style.display = "none";
-    document.getElementById("id-date").textContent = fmtDate(booking.date) + " " + booking.time + "〜（" + booking.dur + "時間）";
-    document.getElementById("id-price").textContent = booking.rate ? ("¥" + booking.rate.toLocaleString() + (isWE(booking.date) ? "（土日祝）" : "（平日）")) : "—";
-    var p3 = PLANS[booking.plan];
-    document.getElementById("id-ins").textContent = booking.plan === "other" ? "その他のワンデー保険（保険会社へ直接お支払い）" : (p3 ? (p3.name + " ¥" + insFee().toLocaleString() + "（PayPayで別途）") : "—");
+    /* 保険ステップ：プランの概要欄を最新化し、既存の判定があれば表示する */
+    fillInsSummary();
+    refreshInsJudge();
     goStep(3);
   }
   var COVERAGE = {
@@ -978,9 +979,10 @@
     kihon: "対人・対物：無制限／車両補償：上限300万円・免責15万円（単独事故は対象外）",
     anshin: "対人・対物：無制限／車両補償：上限300万円・免責15万円（単独事故も対象）"
   };
-  function goStep4(){
+  /* 保険ステップ内の「あなたが選択した内容」欄を最新の選択で埋める */
+  function fillInsSummary(){
     var p = PLANS[booking.plan];
-    document.getElementById("sum-plan").textContent = booking.plan === "other" ? "その他のワンデー保険" : p.name;
+    document.getElementById("sum-plan").textContent = booking.plan === "other" ? "その他のワンデー保険" : (p ? p.name : "—");
     var dp = (booking.date || "").split("-");
     var tp = (booking.time || "0:00").split(":");
     var start = new Date(parseInt(dp[0],10), parseInt(dp[1],10)-1, parseInt(dp[2],10), parseInt(tp[0],10), parseInt(tp[1],10));
@@ -989,29 +991,30 @@
     var nextDay = end.getDate() !== start.getDate() ? "（翌日）" : "";
     document.getElementById("sum-period").textContent = fmtDate(booking.date) + " " + booking.time + "〜" + hm(end) + nextDay + "（" + booking.dur + "時間）";
     document.getElementById("sum-coverage").textContent = booking.plan === "other" ? "ご加入の保険の内容に準じます" : (COVERAGE[booking.plan] || "—");
-    document.getElementById("sum-fee").textContent = booking.plan === "other" ? "ご加入の保険により異なります" : (booking.dur >= 24 ? ("24時間 ¥" + p.fee24.toLocaleString()) : ("12時間 ¥" + p.fee12.toLocaleString()));
+    document.getElementById("sum-fee").textContent = booking.plan === "other" ? "ご加入の保険により異なります" : (p ? (booking.dur >= 24 ? ("24時間 ¥" + p.fee24.toLocaleString()) : ("12時間 ¥" + p.fee12.toLocaleString())) : "—");
     document.getElementById("sum-insurer").textContent = booking.insurer === "other" ? "その他のワンデー保険" : "PayPayほけん「あんしんドライブ」";
     document.getElementById("paypay-join-btn").style.display = booking.insurer === "other" ? "none" : "";
-    goStep(4);
   }
   function goStep(n){
-    for(var i=1;i<=5;i++){
+    for(var i=1;i<=4;i++){
       document.getElementById("pane-" + i).classList.toggle("on", i === n);
       document.getElementById("prog-" + i).classList.toggle("on", i === n);
     }
-    if(n === 5){
+    if(n === 4){
       var p = PLANS[booking.plan];
-      document.getElementById("cf-no").textContent = "AMP-2026-0001";
+      var realNo = (window.AmpBooking && AmpBooking.getBookingRef) ? AmpBooking.getBookingRef() : null;
+      document.getElementById("cf-no").textContent = realNo || "AMP-2026-0001";
       document.getElementById("cf-date").textContent = fmtDate(booking.date);
       document.getElementById("cf-time").textContent = booking.time;
       document.getElementById("cf-dur").textContent = booking.dur + "時間";
       document.getElementById("cf-price").textContent = booking.rate ? ("¥" + booking.rate.toLocaleString() + (isWE(booking.date) ? "（土日祝）" : "（平日）")) : "—";
       document.getElementById("cf-plan").textContent = booking.plan === "other" ? "その他のワンデー保険" : (p ? p.name : "—");
       var regs = [];
-      var authOn = !!(window.AmpAuth && AmpAuth.configured());
-      if(booking.reg.passkey) regs.push("パスキー" + (authOn ? (regState.passkey ? "（完了済み）" : "（未登録）") : ""));
-      if(booking.reg.facebook) regs.push("Facebook" + (authOn ? (regState.facebook ? "（完了済み）" : "（未登録）") : ""));
+      if(regState.passkey) regs.push("パスキー（完了済み）");
+      if(regState.facebook) regs.push("Facebook（完了済み）");
       document.getElementById("cf-reg").textContent = regs.length ? regs.join(" / ") : "—";
+      /* 支払い済み・本人確認が未完了なら、完了画面にも本人確認の案内を出す */
+      if(window.AmpBooking && AmpBooking.refreshIdentityGuidance){ AmpBooking.refreshIdentityGuidance(); }
     }
     window.scrollTo(0,0);
   }
@@ -1020,7 +1023,7 @@
   if(window.AmpAuth){
     AmpAuth.restoreIfReturned().then(function(res){
       if(res.authError){
-        regNote(AmpAuth.authErrorMessage(res.authError) + "ご予約はそのまま進められます。");
+        regNote(AmpAuth.authErrorMessage(res.authError) + "お手数ですが、「登録・お支払い」のステップで再度お試しください。");
       }
       if(res.signedIn && res.user){
         if(res.user.hasPasskey) markRegDone("passkey");
@@ -1029,12 +1032,10 @@
       if(!res.signedIn || !res.draft || !res.draft.booking){ return; }
       var d = res.draft.booking;
       booking.date = d.date; booking.time = d.time; booking.dur = d.dur;
-      booking.plan = d.plan; booking.reg = d.reg || {};
+      booking.plan = d.plan;
       calSelected = d.date || "";
       var t = document.getElementById("bk-time"); if(t && d.time){ t.value = d.time; }
       var du = document.getElementById("bk-dur"); if(du && d.dur){ du.value = String(d.dur); }
-      if(booking.reg.passkey){ document.getElementById("reg-passkey").classList.add("selected"); }
-      if(booking.reg.facebook){ document.getElementById("reg-facebook").classList.add("selected"); }
       if(d.plan){ selectPlan(d.plan); }
       renderCalendar();
       AmpAuth.clearDraft();
