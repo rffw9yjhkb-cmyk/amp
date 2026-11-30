@@ -6,8 +6,9 @@
      自前API（Cloudflare Worker）で登録を開始する。
    - config.js の API_BASE が未設定の間は「選択のみ」モードで即座に
      成功を返し、現行ウィザードの動作（トグル選択）を一切変えない。
-   - パスキー登録には氏名＋メールが必要なため、その場で小さな
-     モーダルを開いて受け取る（パスワードは作らない）。
+   - パスキー登録にはお名前（ニックネーム可）だけが必要なため、その場
+     で小さなモーダルを開いて受け取る（メールアドレスは収集しない。
+     パスワードも作らない）。
    - Facebook（OAuth）は画面遷移を伴うため、遷移前に予約ドラフトを
      sessionStorage に保存し、戻ってきたら復元できるようにする。
      ただし config.js の FACEBOOK_APP_ID が未設定の間は遷移させない
@@ -121,11 +122,9 @@ window.AmpAuth = (function () {
     ov.innerHTML =
       '<div class="amp-modal" role="dialog" aria-modal="true" aria-label="マイページ登録">' +
       "<h3>マイページ登録</h3>" +
-      "<p>パスキーの登録には、お名前とメールアドレスが必要です。パスワードは作りません（端末のFace ID・指紋認証などを使います）。</p>" +
-      '<div class="amp-fld"><label for="amp-su-name">お名前</label>' +
-      '<input id="amp-su-name" type="text" autocomplete="name" placeholder="山田 太郎"></div>' +
-      '<div class="amp-fld"><label for="amp-su-email">メールアドレス</label>' +
-      '<input id="amp-su-email" type="email" autocomplete="email" placeholder="you@example.com"></div>' +
+      "<p>パスキーの登録には、お名前（ニックネーム可）が必要です。メールアドレスは不要です。パスワードは作りません（端末のFace ID・指紋認証などを使います）。</p>" +
+      '<div class="amp-fld"><label for="amp-su-name">お名前（ニックネーム可）</label>' +
+      '<input id="amp-su-name" type="text" autocomplete="name" placeholder="ニックネームでもOK"></div>' +
       '<p class="amp-merr" id="amp-su-error"></p>' +
       '<button type="button" class="amp-mbtn primary" id="amp-su-submit">パスキーで登録する</button>' +
       '<button type="button" class="amp-mbtn" id="amp-su-fb" style="display:none">続けてFacebookと連携する</button>' +
@@ -137,7 +136,6 @@ window.AmpAuth = (function () {
     modalEls = {
       ov: ov,
       name: ov.querySelector("#amp-su-name"),
-      email: ov.querySelector("#amp-su-email"),
       error: ov.querySelector("#amp-su-error"),
       submit: ov.querySelector("#amp-su-submit"),
       fb: ov.querySelector("#amp-su-fb"),
@@ -172,12 +170,10 @@ window.AmpAuth = (function () {
       m.cancel.onclick = function () { close({ mode: "deferred", methods: {} }); };
       m.submit.onclick = function () {
         var name = (m.name.value || "").trim();
-        var email = (m.email.value || "").trim();
         if (!name) { m.error.textContent = "お名前を入力してください。"; return; }
-        if (!email) { m.error.textContent = "メールアドレスを入力してください。"; return; }
         m.error.textContent = "";
         m.submit.disabled = true; m.cancel.disabled = true;
-        C.registerWithPasskey(name, email).then(function (user) {
+        C.registerWithPasskey(name).then(function (user) {
           m.submit.disabled = false; m.cancel.disabled = false;
           var doneResult = { mode: "signup-completed", userId: user.id, methods: { passkey: true, facebook: false } };
           if (wantFacebook && facebookConfigured()) {
