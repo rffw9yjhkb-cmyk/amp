@@ -2,7 +2,7 @@
    AMP. 予約ウィザード — マイページ登録（認証）モジュール
    ------------------------------------------------------------
    役割:
-   - 予約ウィザードの「登録・お支払い」ステップで選ばれた登録方法
+   - 予約ウィザードの最後の「登録」ステップで選ばれた登録方法
      （パスキー / Facebook）を受け取り、自前API（Cloudflare Worker）で
      登録を開始する。登録の起動は wizard-booking.js が担い、本モジュールは
      registerMethod(key, booking) で1方法ずつ登録を開始する。
@@ -15,6 +15,9 @@
      パスワードも作らない）。
    - Facebook（OAuth）は画面遷移を伴うため、遷移前に予約ドラフトを
      sessionStorage に保存し、戻ってきたら復元できるようにする。
+     ドラフトには予約番号・claim token・現在ステップを含め、
+     ゲストのまま進めてきた予約を登録ステップへ引き継げるようにする
+     （ドラフトの組み立ては wizard-booking.js が担当）。
      ただし config.js の FACEBOOK_APP_ID が未設定の間は遷移させない
      （未設定の Worker は /auth/facebook/start で 503 を返し、エラー
      画面に取り残されるため）。その場合は mode:"facebook-unavailable"
@@ -217,7 +220,7 @@ window.AmpAuth = (function () {
 
   /**
    * 【旧フロー互換】ステップ1で登録方法を選んで進む方式のための入口。
-   * 現行ウィザードは登録を「登録・お支払い」ステップで行うため使わない
+   * 現行ウィザードは登録を最後の「登録」ステップで行うため使わない
    * （登録は registerMethod、起動は wizard-booking.js が担当）。
    * @param {object} booking - ウィザードの booking オブジェクト（reg に選択状態）
    * @returns {Promise<{mode:string, userId?:string, methods:object}>}
@@ -265,7 +268,7 @@ window.AmpAuth = (function () {
   }
 
   /**
-   * 「登録・お支払い」ステップで登録ボタンが押されたときに呼ぶ。
+   * 「登録」ステップ（最後）で登録ボタンが押されたときに呼ぶ。
    * その場で該当する方法の登録を開始する（パスキー＝モーダル、Facebook＝OAuth遷移）。
    * @param {string} key - "passkey" | "facebook"
    * @param {object} booking - ウィザードの booking オブジェクト
@@ -354,6 +357,8 @@ window.AmpAuth = (function () {
    * 保険の加入詳細スクリーンショットをアップロードする。
    * bookingRef を渡すと予約レコードへ紐付けて保存される（統合された
    * 「保険」ステップは支払い後に予約番号が確定しているため、それを使う）。
+   * 登録前のゲストでも、auth-client.js が保持する claim token で
+   * その予約にだけ認可されてアップロードできる。
    * 戻り値にはサーバーの判定ステータス（status / message。借り手向け文言は
    * サーバー側 renterMessage のものをそのまま返す）を含める。
    * 未設定（デプロイ前）はローカル保存にフォールバックし {mode:"local"} を返す。
