@@ -558,13 +558,13 @@
         <p class="err" id="err-2">保険プランを選んでください。</p>
         <div class="btn-row">
           <button class="btn-ghost" onclick="goStep(1)">戻る</button>
-          <button class="btn-main" onclick="goStep3()">ご本人様確認・お支払いへ</button>
+          <button class="btn-main" onclick="goStep3()">お支払い・ご本人様確認へ</button>
         </div>
       </div>
 
       <!-- Step 3 -->
       <div class="pane" id="pane-3">
-        <h3>ご本人様確認とお支払い（レンタカー分）</h3>
+        <h3>お支払いとご本人様確認（レンタカー分）</h3>
         <p style="color:var(--sub);font-size:13px;margin-bottom:18px">このステップが完了した時点では<b style="color:var(--text)">「仮予約」</b>です。お申し込みのあと、保険の画像確認が完了すると<b style="color:var(--text)">「確定予約」</b>になります。</p>
         <dl class="summary" style="margin-bottom:26px">
           <div class="row"><dt>Date</dt><dd id="id-date">—</dd></div>
@@ -572,20 +572,20 @@
           <div class="row"><dt>Insurance</dt><dd id="id-ins">—</dd></div>
         </dl>
         <p style="font-size:14px;color:var(--sub)">
-          安全なご利用のため、運転免許証によるご本人様確認（Stripe Identity）と、クレジットカードでのお支払い（Stripe）をお願いしています。ここでお支払いいただくのはレンタカー料金のみです（保険料は次のステップで、PayPayアプリから別途お支払いください）。ご本人様確認とお支払いが完了すると、次の加入確認へ進めます。
+          安全なご利用のため、クレジットカードでのお支払い（Stripe）と、運転免許証によるご本人様確認（Stripe Identity）をお願いしています。まずはお支払いをお願いします。ここでお支払いいただくのはレンタカー料金のみです（保険料は次のステップで、PayPayアプリから別途お支払いください）。お支払い完了後に本人確認（免許証）へ進みます。お支払いと本人確認が完了すると、次の加入確認へ進めます。
         </p>
         <p style="font-size:13px;color:var(--sub);margin-top:12px">
-          ご本人様確認は、スマートフォンで免許証を撮影するだけです。書類の自動判定が基本なので、通常は<b style="color:var(--text)">1〜3分ほど</b>で終わります（写真が不鮮明な場合など、まれに確認に1〜2営業日かかることがあります）。
+          本人確認はお支払いの後で、スマートフォンで免許証を撮影するだけです。書類の自動判定が基本なので、通常は<b style="color:var(--text)">1〜3分ほど</b>で終わります（写真が不鮮明な場合など、まれに確認に1〜2営業日かかることがあります）。
         </p>
-        <div class="warnbox" style="margin-top:20px">
+        <div class="warnbox" id="step3-preparing-note" style="margin-top:20px">
           <p class="w-title">現在は準備中です</p>
           <p>ご本人様確認・決済の受付開始までは、InstagramのDMでご案内しています。開始後は、この画面からそのままお手続きいただけます。</p>
         </div>
         <p style="margin-top:22px">
-          <span class="btn-main" style="opacity:.45;pointer-events:none">ご本人様確認をはじめる（準備中）</span>
+          <span class="btn-main" id="btn-identity" style="opacity:.45;pointer-events:none">ご本人様確認をはじめる（準備中）</span>
         </p>
         <p style="margin-top:14px">
-          <span class="btn-main" style="opacity:.45;pointer-events:none">お支払いへ進む（準備中）</span>
+          <span class="btn-main" id="btn-payment" style="opacity:.45;pointer-events:none">お支払いへ進む（準備中）</span>
         </p>
         <div class="btn-row">
           <button class="btn-ghost" onclick="goStep(2)">戻る</button>
@@ -643,6 +643,14 @@
         <p class="confirm-title">予約申し込みが完了しました</p>
         <p style="text-align:center;color:var(--sub);font-size:14px;line-height:1.9;margin-bottom:26px">アップロードいただいた画像の確認（認証）が完了しましたら、正式に予約確定となります。<br>確定のご連絡は、マイページとInstagramのDMでお送りします。</p>
         <p style="text-align:center;color:var(--sub);font-size:13px;line-height:1.9;margin-bottom:26px">InstagramのDMでもお知らせを受け取りたい方は、<b style="color:var(--text)">予約番号（Booking No.）を<a href="https://ig.me/m/tesla_model3.chuo" target="_blank" rel="noopener" style="color:var(--text);text-decoration:underline">InstagramのDM</a>でお送りください</b>。連携すると、予約確定やキー準備完了のお知らせをDMでもお送りできます。</p>
+        <!-- 本人確認（支払い完了後に wizard-booking.js が表示する） -->
+        <div id="cf-identity" style="display:none;margin-bottom:26px">
+          <p id="cf-identity-text" style="text-align:center;color:var(--text);font-size:14px;line-height:1.9"></p>
+          <p style="margin-top:14px;text-align:center">
+            <button class="btn-main" type="button" id="cf-identity-btn">本人確認をする（免許証）</button>
+          </p>
+          <p id="cf-identity-note" style="font-size:13px;color:var(--sub);margin-top:12px;display:none;text-align:center"></p>
+        </div>
         <div class="keybox">
           <p class="k-title">スマホキーは、ご利用開始の3時間前から開けます</p>
           <p>スマホキーは、ご利用開始の3時間前からマイページの「スマホキーを開く」ボタンで受け取れます。</p>当日はそのキーで解錠して、そのまま出発できます。終了時刻を5分過ぎるとキーは自動で無効化されます。延長をご希望の場合は、マイページから延長料金（1時間 ¥2,500、1〜5時間まで選択可）のお手続きをお願いします。</p>
@@ -685,6 +693,7 @@
 <script src="mypage-app/assets/config.js"></script>
 <script src="mypage-app/assets/auth-client.js"></script>
 <script src="mypage-app/assets/wizard-auth.js"></script>
+<script src="mypage-app/assets/wizard-booking.js"></script>
 <script>
   var header = document.getElementById("site-header");
   function onScroll(){
