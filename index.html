@@ -427,12 +427,12 @@
       <!-- Step 2：お支払い（ゲストのまま。登録は最後のステップ） -->
       <div class="pane" id="pane-2">
         <h3>お支払い（レンタカー分）</h3>
-        <p style="color:var(--sub);font-size:13px;margin-bottom:18px">このステップが完了した時点では<b style="color:var(--text)">「仮予約」</b>です。お申し込みのあと、保険の画像確認が完了すると<b style="color:var(--text)">「確定予約」</b>になります。</p>
         <dl class="summary" style="margin-bottom:8px">
           <div class="row"><dt>Date</dt><dd id="id-date">—</dd></div>
+          <div class="row"><dt>合計（目安）</dt><dd id="id-total">—</dd></div>
           <div class="row"><dt>お支払い金額（車両料金）</dt><dd id="id-price">—</dd></div>
         </dl>
-        <p class="fineprint" style="margin-bottom:22px">お支払い金額は車両料金のみです。保険料は含まれていません（次のステップで、PayPayアプリなどから別途お支払いください）。</p>
+        <p class="fineprint" style="margin-bottom:22px">お支払い金額は、合計のうち車両料金の分です。合計は最安の保険（お手軽プラン）で計算した目安で、保険料は次のステップでプランを選んで、PayPayアプリなどから別途お支払いください。</p>
         <p style="font-size:14px;color:var(--sub)">
           安全なご利用のため、<br>
           ・クレジットカードでのお支払い（Stripe）<br>
@@ -855,6 +855,8 @@
        保険プランは支払い後のステップ3で選ぶ */
     document.getElementById("id-date").textContent = fmtDate(booking.date) + " " + booking.time + "〜（" + booking.dur + "時間）";
     document.getElementById("id-price").textContent = booking.rate ? ("¥" + booking.rate.toLocaleString() + (isWE(booking.date) ? "（土日祝）" : "（平日）")) : "—";
+    var oteFee = (window.PLANS && PLANS.ote) ? (booking.dur >= 24 ? PLANS.ote.fee24 : PLANS.ote.fee12) : 0;
+    document.getElementById("id-total").textContent = booking.rate ? ("¥" + (booking.rate + oteFee).toLocaleString() + "〜") : "—";
     updateInsTotal();
     goStep(2);
     /* 仮予約の作成（ゲスト or ログイン中）・決済ボタンの有効化は
