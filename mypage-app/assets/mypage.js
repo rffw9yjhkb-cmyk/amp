@@ -298,11 +298,9 @@
 
     el("btn-register-passkey").addEventListener("click", function () {
       var name = (el("su-name").value || "").trim();
-      var email = (el("su-email").value || "").trim();
       if (!name) { gateError("お名前を入力してください。"); return; }
-      if (!email) { gateError("メールアドレスを入力してください。"); return; }
       gateError(null); setBusy(true);
-      C.registerWithPasskey(name, email).then(function () {
+      C.registerWithPasskey(name).then(function () {
         location.search = ""; /* 成功 → 再読み込みしてログイン状態で表示 */
       }).catch(function (e) {
         setBusy(false);
