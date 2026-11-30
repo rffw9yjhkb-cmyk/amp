@@ -193,6 +193,7 @@
       h += '<p style="margin-top:16px"><a class="dm-btn" href="' + esc(b.key.shareLink) + '" target="_blank" rel="noopener">Teslaアプリでキーを開く</a></p>';
       h += "<p style=\"margin-top:14px\">リンクを開いてTeslaアプリにドライバー登録すると、お車を解錠・そのまま出発できます。</p>";
     } else {
+      h += '<p class="k-wait">waiting for Key 🚗🤖</p>';
       h += "<p>スマホキーの招待リンクは、ご利用開始時刻にお送りします。</p>";
       h += '<p class="k-time">' + esc(fmtDateTimeJP(b.key && b.key.sendAt)) + "</p>";
       h += "<p>招待リンクは <b>InstagramのDM</b> でお送りします。リンクを開いてTeslaアプリにドライバー登録すると、お車を解錠・そのまま出発できます。<b>開始時刻になっても届かない場合は、DMにてお急ぎご連絡ください。</b></p>";
