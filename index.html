@@ -173,10 +173,8 @@
   table.cmp .cmp-sub{display:block;font-size:11px;color:var(--faint);margin-top:2px;letter-spacing:.02em}
   table.cmp .cmp-sub.big{font-size:13px;color:var(--sub);margin-top:0}
   table.cmp td.ng{color:#777}
-  table.cmp tr.key td{background:var(--panel);color:var(--text);font-weight:600;font-size:15px}
-  table.cmp tr.key td:first-child{color:var(--text)}
-  table.cmp tr.key td.ng{color:var(--text)}
-  table.cmp tr.key .cmp-sub.big{color:var(--text);font-weight:600}
+  /* 強調行は背景色だけ。他の行と書体（サイズ・太さ・色）を変えない */
+  table.cmp tr.key td{background:var(--panel)}
   #plan-notice{display:none;border:none;border-top:1px solid var(--line2);background:transparent;padding:20px 0 0;margin:4px 0 18px}
   #plan-notice .w-title{font-size:15px;font-weight:700;letter-spacing:.1em;margin-bottom:8px}
   #plan-notice p{font-size:13.5px;color:var(--sub);line-height:1.85}
@@ -306,7 +304,7 @@
         <p class="snum">02</p>
         <div>
           <h4>お支払い（レンタカー分）＝仮予約</h4>
-          <p>レンタカー料金をクレジットカード（Stripe）でお支払いいただきます。運転免許証によるご本人様確認（Stripe Identity）は、お支払い完了後に行います。保険料はPayPayアプリで別途お支払いいただきます。あなた専用のマイページ登録（パスキー／Facebook）は最後にお願いしています。この時点では「仮予約」で、お申し込み後の保険の画像確認が完了すると「確定予約」になります。</p>
+          <p>レンタカー料金をクレジットカード（Stripe）でお支払いいただきます。運転免許証によるご本人様確認（Stripe Identity）もあわせてお願いしており、お支払いと同じ画面で、どちらからでも進められます。保険料はPayPayアプリで別途お支払いいただきます。あなた専用のマイページ登録（パスキー／Facebook）は最後にお願いしています。この時点では「仮予約」で、お申し込み後の保険の画像確認が完了すると「確定予約」になります。</p>
         </div>
       </div>
       <div class="step-row rv">
@@ -443,66 +441,61 @@
           ・運転免許証によるご本人様確認（Stripe Identity）<br>
           をお願いしています。
         </p>
-        <p style="margin-top:14px">
-          <a href="https://stripe.com" target="_blank" rel="noopener"><img src="powered-by-stripe.svg" alt="Powered by Stripe" style="height:34px;width:auto"></a>
-        </p>
         <p style="font-size:13px;color:var(--sub);margin-top:12px">
-          まずはお支払いをお願いします。本人確認はお支払い完了後にお願いするもので、スマートフォンで免許証を撮影するだけです。書類の自動判定が基本なので、通常は<b style="color:var(--text)">1〜3分ほど</b>で終わります（写真が不鮮明な場合など、まれに確認に1〜2営業日かかることがあります）。マイページ登録は最後のステップでお願いします。
+          本人確認とお支払いは、どちらからでも進められます。本人確認はスマートフォンで免許証を撮影するだけです。書類の自動判定が基本なので、通常は<b style="color:var(--text)">1〜3分ほど</b>で終わります（写真が不鮮明な場合など、まれに確認に1〜2営業日かかることがあります）。マイページ登録は最後のステップでお願いします。
         </p>
         <div class="warnbox" id="pay-preparing-note" style="margin-top:20px">
           <p class="w-title">現在は準備中です</p>
           <p>ご本人様確認・決済の受付開始までは、InstagramのDMでご案内しています。開始後は、この画面からそのままお手続きいただけます。</p>
         </div>
         <p style="margin-top:22px">
-          <span class="btn-main" id="btn-payment" style="opacity:.45;pointer-events:none">決済はこちら ▶︎（準備中）</span>
+          <span class="btn-main" id="btn-identity-step2" style="opacity:.45;pointer-events:none">Stripe 本人確認（準備中）</span>
         </p>
+        <p id="pay-identity-status" style="font-size:13px;color:var(--sub);margin-top:10px;display:none"></p>
+        <p style="margin-top:14px">
+          <span class="btn-main" id="btn-payment" style="opacity:.45;pointer-events:none">Stripe ご決済（準備中）</span>
+        </p>
+        <p id="pay-payment-status" style="font-size:13px;color:var(--sub);margin-top:10px;display:none"></p>
         <div class="btn-row">
           <button class="btn-ghost" onclick="goStep(1)">戻る</button>
-          <button class="btn-main" onclick="goStep3()">保険の手続きへ</button>
+          <button class="btn-main" id="btn-to-insurance" onclick="goStep3()">保険の手続きへ</button>
         </div>
       </div>
 
       <!-- Step 3：保険（プラン選択＋加入確認） -->
       <div class="pane" id="pane-3">
         <h3>保険プランの選択と加入確認</h3>
-        <p style="color:var(--sub);font-size:13px;margin-bottom:22px">
-          ご利用には、ワンデー保険への加入が必要です。PayPayユーザーなら1分で有効化可能な「あんしんドライブ」を推奨していますが、その他のワンデー保険でもご利用いただけます。
-          相手への賠償（対人・対物）は<b style="color:var(--text)">全プラン無制限</b>です。プランで違うのは「車そのものの補償」だけです。まず比較表で違いをご確認ください。
-        </p>
 
         <table class="cmp">
           <tr><th></th><th>お手軽</th><th>基本</th><th>安心<span style="display:block;width:fit-content;margin:5px auto 0;font-size:9px;letter-spacing:.22em;border:1px solid var(--text);padding:2px 7px">BEST</span></th></tr>
-          <tr><td>相手への賠償<span class="cmp-sub">対人・対物</span></td><td>○<span class="cmp-sub">無制限</span></td><td>○<span class="cmp-sub">無制限</span></td><td>○<span class="cmp-sub">無制限</span></td></tr>
           <tr class="key"><td>車同士の事故による<span class="cmp-sub big">車体の損害</span></td><td class="ng">✕</td><td>○</td><td>○</td></tr>
           <tr class="key"><td>単独事故による<span class="cmp-sub big">車体の損害</span></td><td class="ng">✕</td><td class="ng">✕</td><td>○</td></tr>
-          <tr><td>ケガの補償<span class="cmp-sub">搭乗者傷害など</span></td><td>○</td><td>○</td><td>○</td></tr>
-          <tr><td>ロードサービス</td><td>○</td><td>○</td><td>○</td></tr>
           <tr><td>車両補償の上限</td><td class="ng">—<span class="cmp-sub">補償なし</span></td><td>300万円</td><td>300万円</td></tr>
           <tr><td>免責<span class="cmp-sub">自己負担額</span></td><td class="ng">—</td><td>15万円</td><td>15万円</td></tr>
         </table>
 
-        <div id="plan-ote" class="plan-opt" onclick="selectPlan('ote')">
+        <div id="plan-ote" class="plan-opt" onclick="selectPlan('ote', true)">
           <div class="p-head">
             <span class="p-name">お手軽プラン</span>
             <span class="p-price">12時間 ¥750 / 24時間 ¥950</span>
           </div>
         </div>
 
-        <div id="plan-kihon" class="plan-opt" onclick="selectPlan('kihon')">
+        <div id="plan-kihon" class="plan-opt" onclick="selectPlan('kihon', true)">
           <div class="p-head">
             <span class="p-name">基本プラン</span>
             <span class="p-price">12時間 ¥1,100 / 24時間 ¥1,350</span>
           </div>
         </div>
 
-        <div id="plan-anshin" class="plan-opt" onclick="selectPlan('anshin')">
+        <div id="plan-anshin" class="plan-opt" onclick="selectPlan('anshin', true)">
           <div class="p-head">
             <span class="p-name">安心プラン<span class="badge" id="anshin-badge">Recommended</span></span>
             <span class="p-price">12時間 ¥3,000 / 24時間 ¥3,750</span>
           </div>
         </div>
 
-        <div id="plan-other" class="plan-opt" onclick="selectPlan('other')">
+        <div id="plan-other" class="plan-opt" onclick="selectPlan('other', true)">
           <div class="p-head">
             <span class="p-name">その他のワンデー保険</span>
             <span class="p-price">保険料は保険会社により異なります</span>
@@ -545,12 +538,6 @@
           <p class="w-title">期間とプランの選択にご注意ください</p>
           <p>プランを選択したページの下の方に、期間（開始日時と長さ）を選択する画面が出てきます。ご予約の日時・プランと一致しているか、必ずご確認ください。内容は自動で文字認識・照合しているため、条件が異なるとご予約をお通しできません。時間に余裕を持ってお申し込みください。なお、不一致があった場合は相違点をご連絡しますので、修正のうえ再度アップロードしてください。</p>
         </div>
-        <p style="margin-top:22px">
-          <a class="btn-ghost" style="text-decoration:none" href="https://www.paypay-insurance.co.jp/promotion/car/app/" target="_blank" rel="noopener">PayPayほけん「あんしんドライブ」加入ページへ ↗</a>
-        </p>
-        <p style="margin-top:14px">
-          <a class="link-quiet" href="https://paypay.ne.jp/article/0077/" target="_blank" rel="noopener">あんしんドライブについて（PayPay）</a>
-        </p>
         <p class="err" id="err-2">保険プランを選んでください。</p>
 
         <h3 style="margin-top:44px">保険の加入確認</h3>
@@ -578,9 +565,6 @@
           <p class="fineprint" style="margin-top:10px">アップロードした画像はここに表示されます。上の「あなたが選択した内容」と見比べて、相違がないかご確認ください。</p>
           <p class="err" id="err-4" style="display:none">スクリーンショットのアップロードをお願いします</p>
         </div>
-        <p style="margin-top:22px" id="paypay-join-btn">
-          <a class="btn-ghost" style="text-decoration:none" href="https://www.paypay-insurance.co.jp/promotion/car/app/" target="_blank" rel="noopener">PayPayほけん「あんしんドライブ」加入ページへ ↗</a>
-        </p>
         <figure class="fig" style="margin-top:18px">
           <img src="insurance-example.svg" alt="加入詳細画面の見本イラスト" style="width:250px;max-width:70vw;height:auto">
           <figcaption>正しい画面の例（イラスト）。審査は実際の加入詳細画面と照合します。イラストや加工された画像ではお通しできません。</figcaption>
@@ -849,9 +833,19 @@
        wizard-booking.js がステップ2入場時に行う。登録は求めない */
     if(window.AmpBooking && AmpBooking.onEnterPayment){ AmpBooking.onEnterPayment(); }
   }
-  function selectPlan(key){
+  /* PayPayほけん「あんしんドライブ」加入ページ（プラン選択時の遷移先） */
+  var PAYPAY_JOIN_URL = "https://www.paypay-insurance.co.jp/promotion/car/app/";
+  function selectPlan(key, fromUser){
     booking.plan = key;
     booking.insurer = key === "other" ? "other" : "paypay";
+    /* ユーザーがカードを直接タップしたときだけ、PayPay のプランは
+       その場で加入ページを新しいタブで開く（ウィザードは開いたまま。
+       スクショ提出に戻ってくるため）。ドラフト復元・初期表示など
+       プログラムからの呼び出し（fromUser でない）では絶対に開かない。
+       「その他のワンデー保険」は PayPay 以外のため飛ばさない。 */
+    if(fromUser && key !== "other"){
+      window.open(PAYPAY_JOIN_URL, "_blank", "noopener");
+    }
     var keys = ["ote","kihon","anshin","other"];
     for(var i=0;i<keys.length;i++){
       document.getElementById("plan-" + keys[i]).classList.toggle("selected", keys[i] === key);
@@ -995,7 +989,6 @@
     document.getElementById("sum-coverage").textContent = booking.plan === "other" ? "ご加入の保険の内容に準じます" : (COVERAGE[booking.plan] || "—");
     document.getElementById("sum-fee").textContent = booking.plan === "other" ? "ご加入の保険により異なります" : (p ? (booking.dur >= 24 ? ("24時間 ¥" + p.fee24.toLocaleString()) : ("12時間 ¥" + p.fee12.toLocaleString())) : "—");
     document.getElementById("sum-insurer").textContent = booking.insurer === "other" ? "その他のワンデー保険" : "PayPayほけん「あんしんドライブ」";
-    document.getElementById("paypay-join-btn").style.display = booking.insurer === "other" ? "none" : "";
   }
   function goStep(n){
     for(var i=1;i<=5;i++){
@@ -1052,12 +1045,16 @@
       }
       AmpAuth.clearDraft();
       /* 戻り先ステップへ。登録（4）は claim まで進め、完了（5）は
-         本人確認の状態表示を goStep(5) 側のフックに任せる */
+         本人確認の状態表示を goStep(5) 側のフックに任せる。
+         ステップ2の本人確認から戻った場合は（ゲストのままでも）
+         お支払いステップへ戻り、状態表示を最新化する */
       if(res.signedIn && d.step === 4){
         goStep(4);
         if(window.AmpBooking && AmpBooking.onEnterRegister){ AmpBooking.onEnterRegister(); }
       } else if(res.signedIn && d.step === 5){
         goStep(5);
+      } else if(d.step === 2){
+        goStep2();
       }
     });
   }
