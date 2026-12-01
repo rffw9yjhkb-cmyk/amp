@@ -141,6 +141,7 @@
   .cal-day:disabled{color:#3d3d3d;cursor:default}
   .cal-day.booked{color:#555;text-decoration:line-through;cursor:default}
   .cal-day.selected,.cal-day.selected:hover{background:var(--text);color:#0B0B0B;font-weight:400}
+  .cal-day.inrange{background:#1c1c1c}
   .cal-note{font-size:12px;color:var(--faint);margin-top:12px}
   .cal-selected{font-size:13px;margin-top:14px;letter-spacing:.08em}
   .cal-selected b{font-weight:400;border-bottom:1px solid var(--text);padding-bottom:2px}
@@ -408,7 +409,7 @@
             <button type="button" class="cal-nav" id="cal-next" onclick="moveMonth(1)">›</button>
           </div>
           <div class="cal-grid" id="cal-grid"></div>
-          <p class="cal-note">ご予約は3ヶ月先まで。取り消し線の日は満車です。</p>
+          <p class="cal-note">開始日、返却日の順にタップして選んでください。ご予約は3ヶ月先まで。取り消し線の日は満車です。</p>
           <p class="cal-selected">選択中 — <b id="cal-selected-label"></b></p>
         </div>
         <div class="form-grid" style="margin-top:30px">
@@ -426,20 +427,6 @@
             </select>
           </div>
           <div>
-            <label class="flabel" for="bk-dur">Duration — 利用時間</label>
-            <select id="bk-dur" onchange="onDurChanged()">
-              <option value="6">6時間（¥6,000・平日）</option>
-              <option value="12">12時間（¥9,000・平日）</option>
-              <option value="24" selected>24時間（¥12,000・平日）</option>
-            </select>
-          </div>
-        </div>
-        <div class="form-grid" style="margin-top:22px">
-          <div>
-            <label class="flabel" for="bk-rdate">Return — 返却日</label>
-            <input type="date" id="bk-rdate" onchange="onReturnChanged()">
-          </div>
-          <div>
             <label class="flabel" for="bk-rtime">Return — 返却時刻</label>
             <select id="bk-rtime" onchange="onReturnChanged()">
               <option>0:00</option><option>1:00</option><option>2:00</option>
@@ -452,6 +439,17 @@
               <option>21:00</option><option>22:00</option><option>23:00</option>
             </select>
           </div>
+        </div>
+        <div class="form-grid" style="margin-top:22px">
+          <div>
+            <label class="flabel" for="bk-dur">Duration — 利用時間（クイック選択）</label>
+            <select id="bk-dur" onchange="onDurChanged()">
+              <option value="6">6時間（¥6,000・平日）</option>
+              <option value="12">12時間（¥9,000・平日）</option>
+              <option value="24" selected>24時間（¥12,000・平日）</option>
+            </select>
+          </div>
+          <div></div>
         </div>
         <p class="cal-selected" id="range-summary" style="margin-top:20px"></p>
         <p class="err" id="err-range" style="margin-top:10px"></p>
@@ -751,6 +749,10 @@
   var calMax = new Date(calToday); calMax.setMonth(calMax.getMonth()+3);
   var calView = new Date(calTomorrow.getFullYear(), calTomorrow.getMonth(), 1);
   var calSelected = ymd(calTomorrow);
+  /* 返却日（範囲選択の終端）。null の間は範囲が未完成で、
+     次のタップが返却日になる。クイック選択やドラフト復元では
+     syncReturnFromDur が開始＋利用時間から自動でセットする */
+  var calReturn = null;
   var calBooked = [];
   var RATES = { "6": {wd:6000, we:8000}, "12": {wd:9000, we:11000}, "24": {wd:12000, we:14000} };
   var HOLIDAYS = ["2026-11-23","2027-01-01","2027-01-11","2027-02-11","2027-02-23","2027-03-20"];
@@ -790,7 +792,11 @@
       var key = ymd(cur);
       var dis = cur < calToday || cur > calMax;
       var booked = calBooked.indexOf(key) >= 0;
-      var cls = "cal-day" + (booked ? " booked" : "") + (key === calSelected ? " selected" : "");
+      var isEnd = calReturn !== null && key === calReturn;
+      var inRange = calReturn !== null && key > calSelected && key < calReturn;
+      var cls = "cal-day" + (booked ? " booked" : "") +
+                (inRange && !booked ? " inrange" : "") +
+                ((key === calSelected || isEnd) ? " selected" : "");
       html += '<button type="button" class="' + cls + '"' + ((dis || booked) ? " disabled" : "") +
               ' onclick="pickDate(\'' + key + '\')">' + d + "</button>";
     }
@@ -799,17 +805,28 @@
     var maxView = new Date(calMax.getFullYear(), calMax.getMonth(), 1);
     document.getElementById("cal-prev").disabled = calView <= minView;
     document.getElementById("cal-next").disabled = calView >= maxView;
-    document.getElementById("cal-selected-label").textContent = fmtDate(calSelected) + (isWE(calSelected) ? "・土日祝料金" : "・平日料金");
+    document.getElementById("cal-selected-label").textContent = calReturn
+      ? fmtDate(calSelected) + " 〜 " + fmtDate(calReturn)
+      : fmtDate(calSelected) + " 〜 返却日をタップしてください";
     updateDurLabels();
   }
   function moveMonth(delta){
     calView = new Date(calView.getFullYear(), calView.getMonth()+delta, 1);
     renderCalendar();
   }
+  /* カレンダーのタップ挙動（DriveShare風の範囲選択）：
+     - 範囲が未完成で開始日以降の日をタップ → 返却日になる（同日可）
+     - それ以外（範囲が完成済み／開始日より前の日）→ 新しい開始日に
+       選び直し、返却日は未選択に戻る */
   function pickDate(key){
-    calSelected = key;
+    if(calReturn === null && key >= calSelected){
+      calReturn = key;
+    } else {
+      calSelected = key;
+      calReturn = null;
+    }
     renderCalendar();
-    syncReturnFromDur();
+    onReturnChanged();
   }
 
   /* ===== 範囲選択（開始日時〜返却日時・最大7日） =====
@@ -839,11 +856,10 @@
     return new Date(parseInt(p[0],10), parseInt(p[1],10)-1, parseInt(p[2],10), parseInt(t[0],10), parseInt(t[1]||"0",10));
   }
   function returnDateTime(){
-    var rd = document.getElementById("bk-rdate").value;
-    if(!rd) return null;
-    var p = rd.split("-");
+    if(!calReturn) return null;
+    var p = calReturn.split("-");
     var t = (document.getElementById("bk-rtime").value || "0:00").split(":");
-    return new Date(parseInt(p[0],10), parseInt(p[1],10)-1, parseInt(p[2],10), parseInt(rt[0],10), parseInt(rt[1]||"0",10));
+    return new Date(parseInt(p[0],10), parseInt(p[1],10)-1, parseInt(p[2],10), parseInt(t[0],10), parseInt(t[1]||"0",10));
   }
   function rangeHours(){
     var s = startDateTime(), e = returnDateTime();
@@ -866,8 +882,9 @@
       ? durOverride
       : parseInt(document.getElementById("bk-dur").value || "24", 10);
     var e = new Date(s.getTime() + dur * 3600000);
-    document.getElementById("bk-rdate").value = ymd(e);
+    calReturn = ymd(e);
     document.getElementById("bk-rtime").value = e.getHours() + ":00";
+    renderCalendar();
     updateRangeSummary();
   }
   function onStartChanged(){ syncReturnFromDur(); }
@@ -880,28 +897,37 @@
     }
     updateRangeSummary();
   }
+  /* 選択状態を window.booking へ同期する（wizard-booking.js の
+     currentSelection が読む date / time / dur を常に最新に保つ）。
+     booking の初期化より前に呼ばれることがあるため存在チェック付き */
+  function syncBooking(h){
+    if(typeof booking === "undefined" || !booking) return;
+    booking.date = calSelected;
+    var t = document.getElementById("bk-time");
+    booking.time = t ? t.value : "";
+    booking.dur = h || 0;
+    booking.rate = (h >= 6 && h <= 168) ? priceFor(calSelected, h) : 0;
+  }
   function updateRangeSummary(){
     var box = document.getElementById("range-summary");
     var err = document.getElementById("err-range");
     if(!box || !err) return;
-    var s = startDateTime();
-    var rd = document.getElementById("bk-rdate");
-    if(s && rd){
-      rd.min = ymd(s);
-      rd.max = addDaysKey(calSelected, 7);
-    }
     var h = rangeHours();
     var msg = "";
-    if(h > 168){ msg = "7日を超えるご利用はDMにてお問い合わせください。"; }
-    else if(h > 0 && h < 6){ msg = "ご利用は6時間からとなります。返却日時をご確認ください。"; }
-    else if(h <= 0){ msg = "返却日時は開始日時より後にしてください。"; }
+    if(calReturn && h > 168){ msg = "7日を超えるご利用はDMにてお問い合わせください。"; }
+    else if(calReturn && h > 0 && h < 6){ msg = "ご利用は6時間からとなります。返却日時をご確認ください。"; }
+    else if(calReturn && h <= 0){ msg = "返却日時は開始日時より後にしてください。"; }
     err.textContent = msg;
     err.style.display = msg ? "block" : "none";
-    if(h >= 6 && h <= 168){
+    if(!calReturn){
+      var s = startDateTime();
+      box.innerHTML = s ? ("選択中 — <b>" + fmtDate(calSelected) + " " + hmOf(s) + " 〜 返却日をタップしてください</b>") : "";
+    } else if(h >= 6 && h <= 168){
       box.innerHTML = "選択中 — <b>" + fmtRangeText() + "（" + h + "時間）</b> 車両料金 ¥" + priceFor(calSelected, h).toLocaleString();
     } else {
       box.textContent = "";
     }
+    syncBooking(h);
   }
   fetch("availability.json").then(function(r){ return r.ok ? r.json() : null; }).then(function(j){
     if(j && j.unavailable){ calBooked = j.unavailable; }
