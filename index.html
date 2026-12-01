@@ -123,6 +123,7 @@
   .pane h3{font-size:19px;font-weight:300;letter-spacing:.12em;margin-bottom:26px}
   label.flabel{display:block;font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--sub);margin-bottom:10px}
   select{width:100%;background:transparent;color:var(--text);border:1px solid var(--line2);border-radius:0;padding:14px;font-size:15px;font-family:inherit;font-weight:300}
+  input[type="date"]{width:100%;background:transparent;color:var(--text);border:1px solid var(--line2);border-radius:0;padding:14px;font-size:15px;font-family:inherit;font-weight:300;color-scheme:dark}
   .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
   @media(max-width:640px){.form-grid{grid-template-columns:1fr}}
   .err{color:#D9D9D9;font-size:13px;margin-top:16px;display:none}
@@ -302,7 +303,7 @@
       </div>
     </div>
     <p class="fineprint rv" style="margin-top:26px">内訳（平日・お手軽プランの場合）：6時間＝車両 ¥6,000＋保険 ¥750／12時間＝車両 ¥9,000＋保険 ¥750／24時間＝車両 ¥12,000＋保険 ¥950。保険料はPayPayあんしんドライブの料金で、別途PayPayでお支払いいただきます。</p>
-    <p class="fineprint rv" style="margin-top:10px">24h以上のご利用はDMにてお問い合わせください。</p>
+    <p class="fineprint rv" style="margin-top:10px">7日を超えるご利用はDMにてお問い合わせください。</p>
 
     <div class="steps">
       <p class="slabel rv" style="margin-top:80px">02 — How it works</p>
@@ -413,7 +414,7 @@
         <div class="form-grid" style="margin-top:30px">
           <div>
             <label class="flabel" for="bk-time">Start — 開始時刻</label>
-            <select id="bk-time">
+            <select id="bk-time" onchange="onStartChanged()">
               <option>0:00</option><option>1:00</option><option>2:00</option>
               <option>3:00</option><option>4:00</option><option>5:00</option>
               <option>6:00</option><option>7:00</option><option>8:00</option>
@@ -426,13 +427,34 @@
           </div>
           <div>
             <label class="flabel" for="bk-dur">Duration — 利用時間</label>
-            <select id="bk-dur">
+            <select id="bk-dur" onchange="onDurChanged()">
               <option value="6">6時間（¥6,000・平日）</option>
               <option value="12">12時間（¥9,000・平日）</option>
               <option value="24" selected>24時間（¥12,000・平日）</option>
             </select>
           </div>
         </div>
+        <div class="form-grid" style="margin-top:22px">
+          <div>
+            <label class="flabel" for="bk-rdate">Return — 返却日</label>
+            <input type="date" id="bk-rdate" onchange="onReturnChanged()">
+          </div>
+          <div>
+            <label class="flabel" for="bk-rtime">Return — 返却時刻</label>
+            <select id="bk-rtime" onchange="onReturnChanged()">
+              <option>0:00</option><option>1:00</option><option>2:00</option>
+              <option>3:00</option><option>4:00</option><option>5:00</option>
+              <option>6:00</option><option>7:00</option><option>8:00</option>
+              <option>9:00</option><option selected>10:00</option><option>11:00</option>
+              <option>12:00</option><option>13:00</option><option>14:00</option>
+              <option>15:00</option><option>16:00</option><option>17:00</option>
+              <option>18:00</option><option>19:00</option><option>20:00</option>
+              <option>21:00</option><option>22:00</option><option>23:00</option>
+            </select>
+          </div>
+        </div>
+        <p class="cal-selected" id="range-summary" style="margin-top:20px"></p>
+        <p class="err" id="err-range" style="margin-top:10px"></p>
         <p class="err" id="err-1">日時が選択されていません。</p>
         <div class="btn-row">
           <button class="btn-main" onclick="goStep2()">お支払いへ</button>
@@ -787,12 +809,106 @@
   function pickDate(key){
     calSelected = key;
     renderCalendar();
+    syncReturnFromDur();
+  }
+
+  /* ===== 範囲選択（開始日時〜返却日時・最大7日） =====
+     料金はサーバー側 pricing.js と同一ルール：24時間ブロック×日数
+     ＋端数（≦6h→6時間、≦12h→12時間、>12h→24時間ブロック）を、
+     各ブロックの開始日の曜日種別（平日／土日祝）で計算する。 */
+  function addDaysKey(key, n){
+    var p = key.split("-");
+    var d = new Date(parseInt(p[0],10), parseInt(p[1],10)-1, parseInt(p[2],10) + n);
+    return ymd(d);
+  }
+  function priceFor(key, dur){
+    var total = 0;
+    var full = Math.floor(dur / 24);
+    var rem = dur - full * 24;
+    for(var i=0;i<full;i++){ total += rateFor(addDaysKey(key, i), 24); }
+    if(rem > 0){
+      var sz = rem <= 6 ? 6 : (rem <= 12 ? 12 : 24);
+      total += rateFor(addDaysKey(key, full), sz);
+    }
+    return total;
+  }
+  function startDateTime(){
+    var p = (calSelected || "").split("-");
+    if(p.length !== 3) return null;
+    var t = (document.getElementById("bk-time").value || "0:00").split(":");
+    return new Date(parseInt(p[0],10), parseInt(p[1],10)-1, parseInt(p[2],10), parseInt(t[0],10), parseInt(t[1]||"0",10));
+  }
+  function returnDateTime(){
+    var rd = document.getElementById("bk-rdate").value;
+    if(!rd) return null;
+    var p = rd.split("-");
+    var t = (document.getElementById("bk-rtime").value || "0:00").split(":");
+    return new Date(parseInt(p[0],10), parseInt(p[1],10)-1, parseInt(p[2],10), parseInt(rt[0],10), parseInt(rt[1]||"0",10));
+  }
+  function rangeHours(){
+    var s = startDateTime(), e = returnDateTime();
+    if(!s || !e) return 0;
+    return Math.round((e - s) / 3600000);
+  }
+  function hmOf(d){ return d.getHours() + ":" + ("0" + d.getMinutes()).slice(-2); }
+  function fmtRangeText(){
+    var s = startDateTime(), e = returnDateTime();
+    if(!s || !e) return "";
+    return fmtDate(ymd(s)) + " " + hmOf(s) + " 〜 " + fmtDate(ymd(e)) + " " + hmOf(e);
+  }
+  /* 利用時間（クイック選択）から返却日時を自動セットする。
+     durOverride はドラフト復元時など、セレクトに無い時間数を
+     直接渡すためのもの */
+  function syncReturnFromDur(durOverride){
+    var s = startDateTime();
+    if(!s) return;
+    var dur = (typeof durOverride === "number" && durOverride > 0)
+      ? durOverride
+      : parseInt(document.getElementById("bk-dur").value || "24", 10);
+    var e = new Date(s.getTime() + dur * 3600000);
+    document.getElementById("bk-rdate").value = ymd(e);
+    document.getElementById("bk-rtime").value = e.getHours() + ":00";
+    updateRangeSummary();
+  }
+  function onStartChanged(){ syncReturnFromDur(); }
+  function onDurChanged(){ syncReturnFromDur(); }
+  function onReturnChanged(){
+    /* 返却日時を変えたら、利用時間セレクトは一致する値のときだけ追随 */
+    var h = rangeHours();
+    if(h === 6 || h === 12 || h === 24){
+      document.getElementById("bk-dur").value = String(h);
+    }
+    updateRangeSummary();
+  }
+  function updateRangeSummary(){
+    var box = document.getElementById("range-summary");
+    var err = document.getElementById("err-range");
+    if(!box || !err) return;
+    var s = startDateTime();
+    var rd = document.getElementById("bk-rdate");
+    if(s && rd){
+      rd.min = ymd(s);
+      rd.max = addDaysKey(calSelected, 7);
+    }
+    var h = rangeHours();
+    var msg = "";
+    if(h > 168){ msg = "7日を超えるご利用はDMにてお問い合わせください。"; }
+    else if(h > 0 && h < 6){ msg = "ご利用は6時間からとなります。返却日時をご確認ください。"; }
+    else if(h <= 0){ msg = "返却日時は開始日時より後にしてください。"; }
+    err.textContent = msg;
+    err.style.display = msg ? "block" : "none";
+    if(h >= 6 && h <= 168){
+      box.innerHTML = "選択中 — <b>" + fmtRangeText() + "（" + h + "時間）</b> 車両料金 ¥" + priceFor(calSelected, h).toLocaleString();
+    } else {
+      box.textContent = "";
+    }
   }
   fetch("availability.json").then(function(r){ return r.ok ? r.json() : null; }).then(function(j){
     if(j && j.unavailable){ calBooked = j.unavailable; }
     renderCalendar();
   }).catch(function(){ renderCalendar(); });
   renderCalendar();
+  syncReturnFromDur();
 
   var booking = { date:"", time:"", dur:0, plan:"" };
   /* マイページ登録の完了状態（サーバーで確認できた分だけ true になる）。
@@ -813,15 +929,31 @@
     kihon:  { name:"基本プラン",   fee24:1350, fee12:1100 },
     anshin: { name:"安心プラン",   fee24:3750, fee12:3000 }
   };
+  /* 保険の加入回数：PayPayほけんは1回の加入で最大24時間まで。
+     総時間を24時間ごとに区切った回数分の加入が必要になる */
+  function insSessions(){
+    return Math.max(1, Math.ceil((booking.dur || 0) / 24));
+  }
+  /* プラン p の保険料（合計）。24時間以内は従来どおり12時間/24時間の
+     料金（6時間でも最短の12時間料金）、24時間超は24時間料金×回数 */
+  function feeForPlan(p){
+    if(!p) return 0;
+    if(booking.dur > 24) return p.fee24 * insSessions();
+    return booking.dur > 12 ? p.fee24 : p.fee12;
+  }
+  function feeTextFor(p){
+    if(booking.dur > 24) return "24時間 ¥" + p.fee24.toLocaleString() + " × " + insSessions() + "回 ＝ ¥" + feeForPlan(p).toLocaleString();
+    return booking.dur > 12 ? ("24時間 ¥" + p.fee24.toLocaleString()) : ("12時間 ¥" + p.fee12.toLocaleString());
+  }
   function insFee(){
     var p = PLANS[booking.plan];
     if(!p) return 0;
-    return booking.dur >= 24 ? p.fee24 : p.fee12;
+    return feeForPlan(p);
   }
   function updateInsTotal(){
     var rentEl = document.getElementById("tot-rent");
     if(!rentEl) return;
-    rentEl.textContent = booking.rate ? ("\u00a5" + booking.rate.toLocaleString() + "\uff08" + booking.dur + "\u6642\u9593\u30fb" + (isWE(booking.date) ? "\u571f\u65e5\u795d" : "\u5e73\u65e5") + "\uff09") : "\u2014";
+    rentEl.textContent = booking.rate ? ("¥" + booking.rate.toLocaleString() + "（" + booking.dur + "時間" + (booking.dur <= 24 ? "・" + (isWE(booking.date) ? "土日祝" : "平日") : "") + "）") : "—";
     var insEl = document.getElementById("tot-ins");
     var allEl = document.getElementById("tot-all");
     if(booking.plan === "other"){
@@ -829,7 +961,12 @@
       allEl.textContent = booking.rate ? ("¥" + booking.rate.toLocaleString() + " ＋ 保険料（別途）") : "—";
     } else if(booking.plan){
       var f = insFee();
-      insEl.textContent = "\u00a5" + f.toLocaleString() + "\uff08" + (booking.dur >= 24 ? "24\u6642\u9593" : "12\u6642\u9593") + "\uff09";
+      var p = PLANS[booking.plan];
+      if(insSessions() > 1 && p){
+        insEl.textContent = "¥" + f.toLocaleString() + "（24時間 ¥" + p.fee24.toLocaleString() + " × " + insSessions() + "回）";
+      } else {
+        insEl.textContent = "¥" + f.toLocaleString() + "（" + (booking.dur > 12 ? "24時間" : "12時間") + "）";
+      }
       allEl.textContent = booking.rate ? ("\u00a5" + (booking.rate + f).toLocaleString()) : "\u2014";
     } else {
       insEl.textContent = "\u30d7\u30e9\u30f3\u3092\u9078\u3076\u3068\u8868\u793a\u3055\u308c\u307e\u3059";
@@ -846,16 +983,19 @@
   function goStep2(){
     booking.date = calSelected;
     booking.time = document.getElementById("bk-time").value;
-    booking.dur = parseInt(document.getElementById("bk-dur").value || "0", 10);
-    booking.rate = rateFor(booking.date, booking.dur);
+    /* 利用時間は開始〜返却の範囲選択から決める（6時間〜7日） */
+    booking.dur = rangeHours();
+    booking.rate = booking.dur ? priceFor(booking.date, booking.dur) : 0;
     var err = document.getElementById("err-1");
-    if(!booking.date || !booking.time || !booking.dur){ err.style.display = "block"; return; }
+    if(!booking.date || !booking.time || !booking.dur){ err.textContent = "日時が選択されていません。"; err.style.display = "block"; return; }
+    if(booking.dur > 168){ err.textContent = "7日を超えるご利用はDMにてお問い合わせください。"; err.style.display = "block"; return; }
+    if(booking.dur < 6){ err.textContent = "ご利用は6時間からとなります。返却日時をご確認ください。"; err.style.display = "block"; return; }
     err.style.display = "none";
     /* ステップ2（お支払い）の概要。お支払い金額は車両料金のみで、
        保険プランは支払い後のステップ3で選ぶ */
-    document.getElementById("id-date").textContent = fmtDate(booking.date) + " " + booking.time + "〜（" + booking.dur + "時間）";
-    document.getElementById("id-price").textContent = booking.rate ? ("¥" + booking.rate.toLocaleString() + (isWE(booking.date) ? "（土日祝）" : "（平日）")) : "—";
-    var oteFee = (window.PLANS && PLANS.ote) ? (booking.dur >= 24 ? PLANS.ote.fee24 : PLANS.ote.fee12) : 0;
+    document.getElementById("id-date").textContent = fmtRangeText() + "（" + booking.dur + "時間）";
+    document.getElementById("id-price").textContent = booking.rate ? ("¥" + booking.rate.toLocaleString() + (booking.dur <= 24 ? (isWE(booking.date) ? "（土日祝）" : "（平日）") : "")) : "—";
+    var oteFee = (window.PLANS && PLANS.ote) ? feeForPlan(PLANS.ote) : 0;
     document.getElementById("id-total").textContent = booking.rate ? ("¥" + (booking.rate + oteFee).toLocaleString() + "〜") : "—";
     updateInsTotal();
     goStep(2);
@@ -1016,10 +1156,10 @@
     var start = new Date(parseInt(dp[0],10), parseInt(dp[1],10)-1, parseInt(dp[2],10), parseInt(tp[0],10), parseInt(tp[1],10));
     var end = new Date(start.getTime() + booking.dur * 3600000);
     function hm(d){ return d.getHours() + ":" + ("0" + d.getMinutes()).slice(-2); }
-    var nextDay = end.getDate() !== start.getDate() ? "（翌日）" : "";
-    document.getElementById("sum-period").textContent = fmtDate(booking.date) + " " + booking.time + "〜" + hm(end) + nextDay + "（" + booking.dur + "時間）";
+    /* 期間は開始〜終了の全期間を表示する（複数日でも終了日まで出す） */
+    document.getElementById("sum-period").textContent = fmtDate(booking.date) + " " + booking.time + " 〜 " + fmtDate(ymd(end)) + " " + hm(end) + "（" + booking.dur + "時間）";
     document.getElementById("sum-coverage").textContent = booking.plan === "other" ? "ご加入の保険の内容に準じます" : (COVERAGE[booking.plan] || "—");
-    document.getElementById("sum-fee").textContent = booking.plan === "other" ? "ご加入の保険により異なります" : (p ? (booking.dur >= 24 ? ("24時間 ¥" + p.fee24.toLocaleString()) : ("12時間 ¥" + p.fee12.toLocaleString())) : "—");
+    document.getElementById("sum-fee").textContent = booking.plan === "other" ? "ご加入の保険により異なります" : (p ? feeTextFor(p) : "—");
     document.getElementById("sum-insurer").textContent = booking.insurer === "other" ? "その他のワンデー保険" : "PayPayほけん「あんしんドライブ」";
   }
   function goStep(n){
@@ -1034,7 +1174,7 @@
       document.getElementById("cf-date").textContent = fmtDate(booking.date);
       document.getElementById("cf-time").textContent = booking.time;
       document.getElementById("cf-dur").textContent = booking.dur + "時間";
-      document.getElementById("cf-price").textContent = booking.rate ? ("¥" + booking.rate.toLocaleString() + (isWE(booking.date) ? "（土日祝）" : "（平日）")) : "—";
+      document.getElementById("cf-price").textContent = booking.rate ? ("¥" + booking.rate.toLocaleString() + (booking.dur <= 24 ? (isWE(booking.date) ? "（土日祝）" : "（平日）") : "")) : "—";
       document.getElementById("cf-plan").textContent = booking.plan === "other" ? "その他のワンデー保険" : (p ? p.name : "—");
       var regs = [];
       if(regState.passkey) regs.push("パスキー（完了済み）");
@@ -1068,7 +1208,9 @@
       booking.insuranceUploaded = !!d.insuranceUploaded;
       calSelected = d.date || "";
       var t = document.getElementById("bk-time"); if(t && d.time){ t.value = d.time; }
-      var du = document.getElementById("bk-dur"); if(du && d.dur){ du.value = String(d.dur); }
+      var du = document.getElementById("bk-dur"); if(du && (d.dur === 6 || d.dur === 12 || d.dur === 24)){ du.value = String(d.dur); }
+      /* 返却日時は開始＋利用時間から復元する（複数日の時間数にも対応） */
+      syncReturnFromDur(d.dur);
       if(d.plan){ selectPlan(d.plan); }
       renderCalendar();
       /* ゲスト予約の引き継ぎ（予約番号＋claim token） */
