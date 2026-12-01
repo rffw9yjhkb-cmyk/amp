@@ -112,7 +112,9 @@ window.AmpBooking = (function () {
     }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
     if (!time) return null;
-    if (dur !== 6 && dur !== 12 && dur !== 24) return null;
+    /* 利用時間は6時間〜7日（168時間）。複数日は開始〜返却の範囲選択で
+       決まるため、6/12/24 以外の時間数もそのまま通す */
+    if (!(dur >= 6 && dur <= 168)) return null;
     return { date: date, startTime: time, durationHours: dur };
   }
   function selectionKey(sel) {
