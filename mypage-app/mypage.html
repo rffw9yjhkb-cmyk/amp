@@ -55,6 +55,8 @@
   .auth-btn{display:block;width:100%;margin-top:12px;padding:14px 20px;background:#fff;color:var(--text);
     border:1px solid var(--text);font:inherit;font-size:13px;letter-spacing:.16em;cursor:pointer;transition:.25s}
   .auth-btn:hover:not(:disabled){background:var(--text);color:#fff}
+  .auth-btn.fb-login{display:flex;align-items:center;justify-content:center;gap:10px}
+  .auth-btn .fb-logo{height:18px;width:auto;display:block}
   .auth-btn.primary{background:var(--text);color:#fff}
   .auth-btn.primary:hover:not(:disabled){background:#fff;color:var(--text)}
   .auth-btn:disabled{opacity:.45;cursor:default}
@@ -170,7 +172,7 @@
         <button type="button" class="auth-btn primary" id="btn-register-passkey">パスキーで登録</button>
         <p class="auth-or">登録済みの方</p>
         <button type="button" class="auth-btn" id="btn-login-passkey">パスキーでログイン</button>
-        <button type="button" class="auth-btn" id="btn-login-facebook">Facebookでログイン</button>
+        <button type="button" class="auth-btn fb-login" id="btn-login-facebook"><img class="fb-logo" src="../facebook-logo.svg" alt="Facebook"><span>Facebookでログイン</span></button>
         <p class="auth-error" id="auth-error" style="display:none"></p>
         <p class="fineprint">はじめての方は「お名前（ニックネーム可）＋パスキー」で登録が完了します（メールアドレスは不要です。端末のFace ID・指紋認証などを使います）。Facebookアカウントでも登録・ログインできます。登録済みの方は、お名前の入力は不要です。</p>
       </div>
