@@ -391,7 +391,7 @@ window.AmpBooking = (function () {
     box.innerHTML =
       '<p id="step4-reg-done" style="display:none;font-size:13px;color:var(--text)">マイページ登録は完了しています。</p>' +
       '<p><button type="button" class="btn-main" id="btn-reg-passkey">パスキーで登録する</button></p>' +
-      '<p style="margin-top:12px"><button type="button" class="btn-main" id="btn-reg-facebook">Facebookで登録する</button></p>' +
+      '<p style="margin-top:12px"><button type="button" class="btn-main fb-btn" id="btn-reg-facebook"><img class="fb-logo" src="facebook-logo.svg" alt="Facebook"><span>Facebookで登録する</span></button></p>' +
       '<p id="step4-reg-note" style="font-size:13px;color:var(--sub);margin-top:12px;display:none"></p>';
     var pk = box.querySelector("#btn-reg-passkey");
     var fb = box.querySelector("#btn-reg-facebook");
