@@ -309,6 +309,7 @@
       </div>
     </div>
     <p class="fineprint rv" style="margin-top:26px">内訳（平日・お手軽プランの場合）：6時間＝車両 ¥6,000＋保険 ¥750／12時間＝車両 ¥9,000＋保険 ¥750／24時間＝車両 ¥12,000＋保険 ¥950。保険料はPayPayあんしんドライブの料金で、別途PayPayでお支払いいただきます。</p>
+    <p class="fineprint rv" style="margin-top:10px">24時間以上のご利用は、2日目以降の料金が20%OFFになります。</p>
     <p class="fineprint rv" style="margin-top:10px">7日を超えるご利用はDMにてお問い合わせください。</p>
 
     <div class="steps">
@@ -767,19 +768,45 @@
     var g = d.getDay();
     return g === 0 || g === 6 || HOLIDAYS.indexOf(key) >= 0;
   }
-  function rateFor(key, dur){
+  function parseTimeMin(ts){
+    var p = String(ts == null ? "10:00" : ts).split(":");
+    var h = parseInt(p[0], 10), m = parseInt(p[1] || "0", 10);
+    if(isNaN(h) || isNaN(m)) return 600;
+    return h * 60 + m;
+  }
+  /* セグメント [開始日時, +actualHours) の日区分（サーバー pricing.js
+     と同一ルール）：平日の暦日に属する時間と土日祝の暦日に属する
+     時間を比べ、多い方で決める。同点の場合は土日祝扱い */
+  function segIsWE(key, startMin, actualHours){
+    var we = 0, wd = 0;
+    var remain = Math.round(actualHours * 60);
+    var cur = key, minute = startMin;
+    while(remain > 0){
+      var chunk = Math.min(remain, 1440 - minute);
+      if(isWE(cur)) we += chunk; else wd += chunk;
+      remain -= chunk;
+      minute = 0;
+      cur = addDaysKey(cur, 1);
+    }
+    return we >= wd;
+  }
+  function rateFor(key, dur, timeStr){
     var r = RATES[String(dur)];
     if(!r) return 0;
-    return isWE(key) ? r.we : r.wd;
+    return segIsWE(key, parseTimeMin(timeStr), dur) ? r.we : r.wd;
   }
   function updateDurLabels(){
     var sel = document.getElementById("bk-dur");
     if(!sel) return;
-    var we = isWE(calSelected);
+    var tEl = document.getElementById("bk-time");
+    var startMin = parseTimeMin(tEl ? tEl.value : "10:00");
     for(var i=0;i<sel.options.length;i++){
       var o = sel.options[i];
       var r = RATES[o.value];
-      if(r){ o.textContent = o.value + "時間（¥" + (we ? r.we : r.wd).toLocaleString() + "・" + (we ? "土日祝" : "平日") + "）"; }
+      if(r){
+        var we = segIsWE(calSelected, startMin, parseInt(o.value, 10));
+        o.textContent = o.value + "時間（¥" + (we ? r.we : r.wd).toLocaleString() + "・" + (we ? "土日祝" : "平日") + "）";
+      }
     }
   }
   function renderCalendar(){
@@ -836,23 +863,44 @@
 
   /* ===== 範囲選択（開始日時〜返却日時・最大7日） =====
      料金はサーバー側 pricing.js と同一ルール：24時間ブロック×日数
-     ＋端数（≦6h→6時間、≦12h→12時間、>12h→24時間ブロック）を、
-     各ブロックの開始日の曜日種別（平日／土日祝）で計算する。 */
+     ＋端数（≦6h→6時間、≦12h→12時間、>12h→24時間ブロック）。
+     各セグメントの日区分は、その時間帯のうち平日の暦日に属する
+     時間と土日祝の暦日に属する時間の多い方（同点は土日祝）。
+     合計24時間以上の場合、2つ目以降のセグメントは20%OFF
+     （割引後は10円単位で四捨五入。現行レートでは端数なし）。 */
   function addDaysKey(key, n){
     var p = key.split("-");
     var d = new Date(parseInt(p[0],10), parseInt(p[1],10)-1, parseInt(p[2],10) + n);
     return ymd(d);
   }
-  function priceFor(key, dur){
-    var total = 0;
+  function discountedRate(rate){ return Math.round((rate * 4 / 5) / 10) * 10; }
+  /* 料金内訳：{ total: 割引後の車両料金, discount: 割引額 } */
+  function priceParts(key, dur, timeStr){
+    var startMin = parseTimeMin(timeStr);
     var full = Math.floor(dur / 24);
     var rem = dur - full * 24;
-    for(var i=0;i<full;i++){ total += rateFor(addDaysKey(key, i), 24); }
-    if(rem > 0){
-      var sz = rem <= 6 ? 6 : (rem <= 12 ? 12 : 24);
-      total += rateFor(addDaysKey(key, full), sz);
+    var segs = [];
+    for(var i=0;i<full;i++) segs.push({ actual:24, billed:24 });
+    if(rem > 0) segs.push({ actual:rem, billed:(rem <= 6 ? 6 : (rem <= 12 ? 12 : 24)) });
+    var total = 0, gross = 0, offsetMin = 0;
+    for(var s=0;s<segs.length;s++){
+      var abs = startMin + offsetMin;
+      var segKey = addDaysKey(key, Math.floor(abs / 1440));
+      var r = RATES[String(segs[s].billed)];
+      var seg = segIsWE(segKey, abs % 1440, segs[s].actual) ? r.we : r.wd;
+      gross += seg;
+      if(dur >= 24 && s >= 1) seg = discountedRate(seg);
+      total += seg;
+      offsetMin += segs[s].actual * 60;
     }
-    return total;
+    return { total: total, discount: gross - total };
+  }
+  function priceFor(key, dur, timeStr){
+    return priceParts(key, dur, timeStr).total;
+  }
+  /* 24時間以下の単一セグメント予約の日区分ラベル（多数決方式） */
+  function durKindLabel(){
+    return segIsWE(booking.date, parseTimeMin(booking.time), booking.dur) ? "土日祝" : "平日";
   }
   function startDateTime(){
     var p = (calSelected || "").split("-");
@@ -911,7 +959,7 @@
     var t = document.getElementById("bk-time");
     booking.time = t ? t.value : "";
     booking.dur = h || 0;
-    booking.rate = (h >= 6 && h <= 168) ? priceFor(calSelected, h) : 0;
+    booking.rate = (h >= 6 && h <= 168) ? priceFor(calSelected, h, booking.time) : 0;
   }
   function updateRangeSummary(){
     var box = document.getElementById("range-summary");
@@ -928,7 +976,10 @@
       var s = startDateTime();
       box.innerHTML = s ? ("選択中 — <b>" + fmtDate(calSelected) + " " + hmOf(s) + " 〜 返却日をタップしてください</b>") : "";
     } else if(h >= 6 && h <= 168){
-      box.innerHTML = "選択中 — <b>" + fmtRangeText() + "（" + h + "時間）</b> 車両料金 ¥" + priceFor(calSelected, h).toLocaleString();
+      var tEl2 = document.getElementById("bk-time");
+      var parts = priceParts(calSelected, h, tEl2 ? tEl2.value : "10:00");
+      box.innerHTML = "選択中 — <b>" + fmtRangeText() + "（" + h + "時間）</b> 車両料金 ¥" + parts.total.toLocaleString() +
+        (parts.discount > 0 ? "<br>2日目以降20%OFF −¥" + parts.discount.toLocaleString() : "");
     } else {
       box.textContent = "";
     }
@@ -984,7 +1035,7 @@
   function updateInsTotal(){
     var rentEl = document.getElementById("tot-rent");
     if(!rentEl) return;
-    rentEl.textContent = booking.rate ? ("¥" + booking.rate.toLocaleString() + "（" + booking.dur + "時間" + (booking.dur <= 24 ? "・" + (isWE(booking.date) ? "土日祝" : "平日") : "") + "）") : "—";
+    rentEl.textContent = booking.rate ? ("¥" + booking.rate.toLocaleString() + "（" + booking.dur + "時間" + (booking.dur <= 24 ? "・" + durKindLabel() : "") + "）") : "—";
     var insEl = document.getElementById("tot-ins");
     var allEl = document.getElementById("tot-all");
     if(booking.plan === "other"){
@@ -1016,7 +1067,7 @@
     booking.time = document.getElementById("bk-time").value;
     /* 利用時間は開始〜返却の範囲選択から決める（6時間〜7日） */
     booking.dur = rangeHours();
-    booking.rate = booking.dur ? priceFor(booking.date, booking.dur) : 0;
+    booking.rate = booking.dur ? priceFor(booking.date, booking.dur, booking.time) : 0;
     var err = document.getElementById("err-1");
     if(!booking.date || !booking.time || !booking.dur){ err.textContent = "日時が選択されていません。"; err.style.display = "block"; return; }
     if(booking.dur > 168){ err.textContent = "7日を超えるご利用はDMにてお問い合わせください。"; err.style.display = "block"; return; }
@@ -1025,7 +1076,7 @@
     /* ステップ2（お支払い）の概要。お支払い金額は車両料金のみで、
        保険プランは支払い後のステップ3で選ぶ */
     document.getElementById("id-date").textContent = fmtRangeText() + "（" + booking.dur + "時間）";
-    document.getElementById("id-price").textContent = booking.rate ? ("¥" + booking.rate.toLocaleString() + (booking.dur <= 24 ? (isWE(booking.date) ? "（土日祝）" : "（平日）") : "")) : "—";
+    document.getElementById("id-price").textContent = booking.rate ? ("¥" + booking.rate.toLocaleString() + (booking.dur <= 24 ? "（" + durKindLabel() + "）" : "")) : "—";
     var oteFee = (window.PLANS && PLANS.ote) ? feeForPlan(PLANS.ote) : 0;
     document.getElementById("id-total").textContent = booking.rate ? ("¥" + (booking.rate + oteFee).toLocaleString() + "〜") : "—";
     updateInsTotal();
@@ -1205,7 +1256,7 @@
       document.getElementById("cf-date").textContent = fmtDate(booking.date);
       document.getElementById("cf-time").textContent = booking.time;
       document.getElementById("cf-dur").textContent = booking.dur + "時間";
-      document.getElementById("cf-price").textContent = booking.rate ? ("¥" + booking.rate.toLocaleString() + (booking.dur <= 24 ? (isWE(booking.date) ? "（土日祝）" : "（平日）") : "")) : "—";
+      document.getElementById("cf-price").textContent = booking.rate ? ("¥" + booking.rate.toLocaleString() + (booking.dur <= 24 ? "（" + durKindLabel() + "）" : "")) : "—";
       document.getElementById("cf-plan").textContent = booking.plan === "other" ? "その他のワンデー保険" : (p ? p.name : "—");
       var regs = [];
       if(regState.passkey) regs.push("パスキー（完了済み）");
