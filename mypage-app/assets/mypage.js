@@ -98,7 +98,7 @@
     var done = stepDoneMap(b);
     var no = esc(b.bookingNo);
     function inner(s) {
-      return '<span class="s-name">' + s.name + '</span><span class="s-en">' + s.en + "</span>";
+      return '<span class="s-name">' + s.name + '</span><span class="s-en">' + (done[s.key] ? "Done" : "Pending") + "</span>";
     }
     function cell(s) {
       var link = null;
