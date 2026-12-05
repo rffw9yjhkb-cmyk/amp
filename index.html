@@ -926,6 +926,13 @@
     if(!s || !e) return "";
     return fmtDate(ymd(s)) + " " + hmOf(s) + " 〜 " + fmtDate(ymd(e)) + " " + hmOf(e);
   }
+  /* 期間の2行表示（ステップ2の Date 行用）：
+     1行目＝開始日時 〜、2行目＝返却日時（合計時間） */
+  function fmtRangeHtml(){
+    var s = startDateTime(), e = returnDateTime();
+    if(!s || !e) return "";
+    return fmtDate(ymd(s)) + " " + hmOf(s) + " 〜<br>" + fmtDate(ymd(e)) + " " + hmOf(e) + "（" + booking.dur + "時間）";
+  }
   /* 利用時間セレクトの表示バケット。合計時間から自動で決まる：
      〜6時間 / 〜12時間 / 〜24時間 / 24時間〜（Discount有） */
   function durBucket(h){
@@ -1092,7 +1099,7 @@
     err.style.display = "none";
     /* ステップ2（お支払い）の概要。お支払い金額は車両料金のみで、
        保険プランは支払い後のステップ3で選ぶ */
-    document.getElementById("id-date").textContent = fmtRangeText() + "（" + booking.dur + "時間）";
+    document.getElementById("id-date").innerHTML = fmtRangeHtml() || (fmtRangeText() + "（" + booking.dur + "時間）");
     document.getElementById("id-price").textContent = booking.rate ? ("¥" + booking.rate.toLocaleString() + (booking.dur <= 24 ? "（" + durKindLabel() + "）" : "")) : "—";
     var oteFee = (window.PLANS && PLANS.ote) ? feeForPlan(PLANS.ote) : 0;
     document.getElementById("id-total").textContent = booking.rate ? ("¥" + (booking.rate + oteFee).toLocaleString() + "〜") : "—";
