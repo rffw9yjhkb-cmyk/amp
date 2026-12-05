@@ -450,9 +450,10 @@
           <div>
             <label class="flabel" for="bk-dur">Duration — 利用時間（クイック選択）</label>
             <select id="bk-dur" onchange="onDurChanged()">
-              <option value="6">6時間（¥6,000・平日）</option>
-              <option value="12">12時間（¥9,000・平日）</option>
-              <option value="24" selected>24時間（¥12,000・平日）</option>
+              <option value="6">～6時間（¥6,000・平日）</option>
+              <option value="12">～12時間（¥9,000・平日）</option>
+              <option value="24" selected>～24時間（¥12,000・平日）</option>
+              <option value="24plus">24時間～（Discount有）</option>
             </select>
           </div>
           <div></div>
@@ -805,7 +806,7 @@
       var r = RATES[o.value];
       if(r){
         var we = segIsWE(calSelected, startMin, parseInt(o.value, 10));
-        o.textContent = o.value + "時間（¥" + (we ? r.we : r.wd).toLocaleString() + "・" + (we ? "土日祝" : "平日") + "）";
+        o.textContent = "～" + o.value + "時間（¥" + (we ? r.we : r.wd).toLocaleString() + "・" + (we ? "土日祝" : "平日") + "）";
       }
     }
   }
@@ -925,28 +926,44 @@
     if(!s || !e) return "";
     return fmtDate(ymd(s)) + " " + hmOf(s) + " 〜 " + fmtDate(ymd(e)) + " " + hmOf(e);
   }
+  /* 利用時間セレクトの表示バケット。合計時間から自動で決まる：
+     〜6時間 / 〜12時間 / 〜24時間 / 24時間〜（Discount有） */
+  function durBucket(h){
+    if(h <= 6) return "6";
+    if(h <= 12) return "12";
+    if(h <= 24) return "24";
+    return "24plus";
+  }
   /* 利用時間（クイック選択）から返却日時を自動セットする。
      durOverride はドラフト復元時など、セレクトに無い時間数を
-     直接渡すためのもの */
+     直接渡すためのもの。「24時間～」が選ばれている間は現在の
+     合計時間を維持し（24時間未満なら24時間に）、セット後に
+     セレクトの表示を合計時間のバケットへ合わせる */
   function syncReturnFromDur(durOverride){
     var s = startDateTime();
     if(!s) return;
-    var dur = (typeof durOverride === "number" && durOverride > 0)
-      ? durOverride
-      : parseInt(document.getElementById("bk-dur").value || "24", 10);
+    var dur;
+    if(typeof durOverride === "number" && durOverride > 0){
+      dur = durOverride;
+    } else {
+      var v = document.getElementById("bk-dur").value || "24";
+      dur = (v === "24plus") ? Math.max(24, rangeHours() || 24) : parseInt(v, 10);
+    }
     var e = new Date(s.getTime() + dur * 3600000);
     calReturn = ymd(e);
     document.getElementById("bk-rtime").value = e.getHours() + ":00";
+    document.getElementById("bk-dur").value = durBucket(dur);
     renderCalendar();
     updateRangeSummary();
   }
   function onStartChanged(){ syncReturnFromDur(); }
   function onDurChanged(){ syncReturnFromDur(); }
   function onReturnChanged(){
-    /* 返却日時を変えたら、利用時間セレクトは一致する値のときだけ追随 */
+    /* 返却日時を変えたら、利用時間セレクトは合計時間の
+       バケットに自動で追随する */
     var h = rangeHours();
-    if(h === 6 || h === 12 || h === 24){
-      document.getElementById("bk-dur").value = String(h);
+    if(h > 0){
+      document.getElementById("bk-dur").value = durBucket(h);
     }
     updateRangeSummary();
   }
