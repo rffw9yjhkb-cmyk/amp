@@ -446,18 +446,6 @@
             </select>
           </div>
         </div>
-        <div class="form-grid" style="margin-top:22px">
-          <div>
-            <label class="flabel" for="bk-dur">Duration — 利用時間（クイック選択）</label>
-            <select id="bk-dur" onchange="onDurChanged()">
-              <option value="6">～6時間（¥6,000・平日）</option>
-              <option value="12">～12時間（¥9,000・平日）</option>
-              <option value="24" selected>～24時間（¥12,000・平日）</option>
-              <option value="24plus">24時間～（Discount有）</option>
-            </select>
-          </div>
-          <div></div>
-        </div>
         <p class="cal-selected" id="range-summary" style="margin-top:20px"></p>
         <p class="err" id="err-range" style="margin-top:10px"></p>
         <p class="err" id="err-1">日時が選択されていません。</p>
@@ -757,8 +745,8 @@
   var calView = new Date(calTomorrow.getFullYear(), calTomorrow.getMonth(), 1);
   var calSelected = ymd(calTomorrow);
   /* 返却日（範囲選択の終端）。null の間は範囲が未完成で、
-     次のタップが返却日になる。クイック選択やドラフト復元では
-     syncReturnFromDur が開始＋利用時間から自動でセットする */
+     次のタップが返却日になる。初期表示とドラフト復元では
+     setReturnFromStart が開始＋利用時間から自動でセットする */
   var calReturn = null;
   var calBooked = [];
   var RATES = { "6": {wd:6000, we:8000}, "12": {wd:9000, we:11000}, "24": {wd:12000, we:14000} };
@@ -796,20 +784,6 @@
     if(!r) return 0;
     return segIsWE(key, parseTimeMin(timeStr), dur) ? r.we : r.wd;
   }
-  function updateDurLabels(){
-    var sel = document.getElementById("bk-dur");
-    if(!sel) return;
-    var tEl = document.getElementById("bk-time");
-    var startMin = parseTimeMin(tEl ? tEl.value : "10:00");
-    for(var i=0;i<sel.options.length;i++){
-      var o = sel.options[i];
-      var r = RATES[o.value];
-      if(r){
-        var we = segIsWE(calSelected, startMin, parseInt(o.value, 10));
-        o.textContent = "～" + o.value + "時間（¥" + (we ? r.we : r.wd).toLocaleString() + "・" + (we ? "土日祝" : "平日") + "）";
-      }
-    }
-  }
   function renderCalendar(){
     var y = calView.getFullYear(), m = calView.getMonth();
     document.getElementById("cal-title").textContent = y + " — " + (m+1);
@@ -841,7 +815,6 @@
     document.getElementById("cal-selected-label").textContent = calReturn
       ? fmtDate(calSelected) + " 〜 " + fmtDate(calReturn)
       : fmtDate(calSelected) + " 〜 返却日をタップしてください";
-    updateDurLabels();
   }
   function moveMonth(delta){
     calView = new Date(calView.getFullYear(), calView.getMonth()+delta, 1);
@@ -926,54 +899,28 @@
     if(!s || !e) return "";
     return fmtDate(ymd(s)) + " " + hmOf(s) + " 〜 " + fmtDate(ymd(e)) + " " + hmOf(e);
   }
-  /* 期間の2行表示（ステップ2の Date 行用）：
-     1行目＝開始日時 〜、2行目＝返却日時（合計時間） */
+  /* 期間の3行表示（ステップ2の Date 行・ステップ3の期間行用）：
+     1行目＝開始日時 〜、2行目＝返却日時、3行目＝（合計時間） */
   function fmtRangeHtml(){
     var s = startDateTime(), e = returnDateTime();
     if(!s || !e) return "";
-    return fmtDate(ymd(s)) + " " + hmOf(s) + " 〜<br>" + fmtDate(ymd(e)) + " " + hmOf(e) + "（" + booking.dur + "時間）";
+    return fmtDate(ymd(s)) + " " + hmOf(s) + " 〜<br>" + fmtDate(ymd(e)) + " " + hmOf(e) + "<br>（" + booking.dur + "時間）";
   }
-  /* 利用時間セレクトの表示バケット。合計時間から自動で決まる：
-     〜6時間 / 〜12時間 / 〜24時間 / 24時間〜（Discount有） */
-  function durBucket(h){
-    if(h <= 6) return "6";
-    if(h <= 12) return "12";
-    if(h <= 24) return "24";
-    return "24plus";
-  }
-  /* 利用時間（クイック選択）から返却日時を自動セットする。
-     durOverride はドラフト復元時など、セレクトに無い時間数を
-     直接渡すためのもの。「24時間～」が選ばれている間は現在の
-     合計時間を維持し（24時間未満なら24時間に）、セット後に
-     セレクトの表示を合計時間のバケットへ合わせる */
-  function syncReturnFromDur(durOverride){
+  /* 開始日時＋利用時間から返却日時をセットする。
+     初期表示（24時間）とドラフト復元でのみ使う。
+     通常の選択はカレンダーの範囲選択と返却時刻が正で、
+     利用時間は範囲から自動で決まる */
+  function setReturnFromStart(dur){
     var s = startDateTime();
-    if(!s) return;
-    var dur;
-    if(typeof durOverride === "number" && durOverride > 0){
-      dur = durOverride;
-    } else {
-      var v = document.getElementById("bk-dur").value || "24";
-      dur = (v === "24plus") ? Math.max(24, rangeHours() || 24) : parseInt(v, 10);
-    }
+    if(!s || !(dur > 0)) return;
     var e = new Date(s.getTime() + dur * 3600000);
     calReturn = ymd(e);
     document.getElementById("bk-rtime").value = e.getHours() + ":00";
-    document.getElementById("bk-dur").value = durBucket(dur);
     renderCalendar();
     updateRangeSummary();
   }
-  function onStartChanged(){ syncReturnFromDur(); }
-  function onDurChanged(){ syncReturnFromDur(); }
-  function onReturnChanged(){
-    /* 返却日時を変えたら、利用時間セレクトは合計時間の
-       バケットに自動で追随する */
-    var h = rangeHours();
-    if(h > 0){
-      document.getElementById("bk-dur").value = durBucket(h);
-    }
-    updateRangeSummary();
-  }
+  function onStartChanged(){ updateRangeSummary(); }
+  function onReturnChanged(){ updateRangeSummary(); }
   /* 選択状態を window.booking へ同期する（wizard-booking.js の
      currentSelection が読む date / time / dur を常に最新に保つ）。
      booking の初期化より前に呼ばれることがあるため存在チェック付き */
@@ -1014,7 +961,7 @@
     renderCalendar();
   }).catch(function(){ renderCalendar(); });
   renderCalendar();
-  syncReturnFromDur();
+  setReturnFromStart(24);
 
   var booking = { date:"", time:"", dur:0, plan:"" };
   /* マイページ登録の完了状態（サーバーで確認できた分だけ true になる）。
@@ -1262,8 +1209,8 @@
     var start = new Date(parseInt(dp[0],10), parseInt(dp[1],10)-1, parseInt(dp[2],10), parseInt(tp[0],10), parseInt(tp[1],10));
     var end = new Date(start.getTime() + booking.dur * 3600000);
     function hm(d){ return d.getHours() + ":" + ("0" + d.getMinutes()).slice(-2); }
-    /* 期間は開始〜終了の全期間を表示する（複数日でも終了日まで出す） */
-    document.getElementById("sum-period").textContent = fmtDate(booking.date) + " " + booking.time + " 〜 " + fmtDate(ymd(end)) + " " + hm(end) + "（" + booking.dur + "時間）";
+    /* 期間は開始〜終了の全期間を3行で表示する（ステップ2の Date 行と同じ形式） */
+    document.getElementById("sum-period").innerHTML = fmtDate(booking.date) + " " + booking.time + " 〜<br>" + fmtDate(ymd(end)) + " " + hm(end) + "<br>（" + booking.dur + "時間）";
     document.getElementById("sum-coverage").textContent = booking.plan === "other" ? "ご加入の保険の内容に準じます" : (COVERAGE[booking.plan] || "—");
     document.getElementById("sum-fee").textContent = booking.plan === "other" ? "ご加入の保険により異なります" : (p ? feeTextFor(p) : "—");
     document.getElementById("sum-insurer").textContent = booking.insurer === "other" ? "その他のワンデー保険" : "PayPayほけん「あんしんドライブ」";
@@ -1314,9 +1261,8 @@
       booking.insuranceUploaded = !!d.insuranceUploaded;
       calSelected = d.date || "";
       var t = document.getElementById("bk-time"); if(t && d.time){ t.value = d.time; }
-      var du = document.getElementById("bk-dur"); if(du && (d.dur === 6 || d.dur === 12 || d.dur === 24)){ du.value = String(d.dur); }
       /* 返却日時は開始＋利用時間から復元する（複数日の時間数にも対応） */
-      syncReturnFromDur(d.dur);
+      setReturnFromStart(d.dur);
       if(d.plan){ selectPlan(d.plan); }
       renderCalendar();
       /* ゲスト予約の引き継ぎ（予約番号＋claim token） */
