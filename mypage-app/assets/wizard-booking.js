@@ -105,9 +105,7 @@ window.AmpBooking = (function () {
     var dur = parseInt(b.dur, 10) || 0;
     if (!date || !time || !dur) {
       var tEl = document.getElementById("bk-time");
-      var dEl = document.getElementById("bk-dur");
       if (!time && tEl) time = tEl.value || "";
-      if (!dur && dEl) dur = parseInt(dEl.value || "0", 10) || 0;
       if (!date && typeof window.calSelected === "string") date = window.calSelected || "";
     }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
