@@ -901,10 +901,11 @@
   }
   /* 期間の3行表示（ステップ2の Date 行・ステップ3の期間行用）：
      1行目＝開始日時 〜、2行目＝返却日時、3行目＝（合計時間） */
-  function fmtRangeHtml(){
+  function fmtRangeHtml(h){
     var s = startDateTime(), e = returnDateTime();
     if(!s || !e) return "";
-    return fmtDate(ymd(s)) + " " + hmOf(s) + " 〜<br>" + fmtDate(ymd(e)) + " " + hmOf(e) + "<br>（" + booking.dur + "時間）";
+    var hh = (typeof h === "number" && h > 0) ? h : booking.dur;
+    return fmtDate(ymd(s)) + " " + hmOf(s) + " 〜<br>" + fmtDate(ymd(e)) + " " + hmOf(e) + "<br>（" + hh + "時間）";
   }
   /* 開始日時＋利用時間から返却日時をセットする。
      初期表示（24時間）とドラフト復元でのみ使う。
@@ -949,7 +950,7 @@
     } else if(h >= 6 && h <= 168){
       var tEl2 = document.getElementById("bk-time");
       var parts = priceParts(calSelected, h, tEl2 ? tEl2.value : "10:00");
-      box.innerHTML = "選択中 — <b>" + fmtRangeText() + "（" + h + "時間）</b> 車両料金 ¥" + parts.total.toLocaleString() +
+      box.innerHTML = "選択中 — <b>" + fmtRangeHtml(h) + "</b><br>車両料金 ¥" + parts.total.toLocaleString() +
         (parts.discount > 0 ? "<br>2日目以降20%OFF −¥" + parts.discount.toLocaleString() : "");
     } else {
       box.textContent = "";
