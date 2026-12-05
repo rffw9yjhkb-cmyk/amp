@@ -627,9 +627,9 @@
         <div class="pp-card">
           <p class="pp-title">外部サイトに飛びます</p>
           <p class="pp-text">期間とプランの合致にご注意ください</p>
-          <div class="btn-row" style="justify-content:center">
-            <button class="btn-ghost" onclick="closePaypayPopup()">キャンセル</button>
-            <button class="btn-main" onclick="goPaypayJoin()">PayPayほけんへ進む</button>
+          <div style="display:flex;flex-direction:column;gap:12px">
+            <button class="btn-main" style="width:100%" onclick="goPaypayJoin()">PayPayほけんへ進む</button>
+            <button class="btn-ghost" style="width:100%" onclick="closePaypayPopup()">キャンセル</button>
           </div>
         </div>
       </div>
