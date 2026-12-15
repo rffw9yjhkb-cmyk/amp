@@ -200,6 +200,29 @@
     }
     h += "</div></section>";
 
+    /* 車両コントロール（利用中のみ。BOXIV風：エアコン・施錠解錠・目的地転送） */
+    if (b.status === "in_use") {
+      var no2 = esc(b.bookingNo);
+      h += '<section class="blk"><p class="slabel">Vehicle — 車両コントロール</p><div class="card">' +
+        '<div class="vc-grid">' +
+        '<button type="button" class="auth-btn" data-vc="climate_on" data-vc-booking="' + no2 + '">エアコン ON</button>' +
+        '<button type="button" class="auth-btn" data-vc="climate_off" data-vc-booking="' + no2 + '">エアコン OFF</button>' +
+        '<button type="button" class="auth-btn" data-vc="lock" data-vc-booking="' + no2 + '">施錠</button>' +
+        '<button type="button" class="auth-btn" data-vc="unlock" data-vc-booking="' + no2 + '">解錠</button>' +
+        "</div>" +
+        '<div class="vc-row"><label>温度 <select data-vc-temp="' + no2 + '">' +
+        [18, 19, 20, 21, 22, 23, 24, 25, 26].map(function (t) {
+          return '<option value="' + t + '"' + (t === 22 ? " selected" : "") + ">" + t + "℃</option>";
+        }).join("") +
+        '</select></label>' +
+        '<button type="button" class="auth-btn" data-vc="set_temp" data-vc-booking="' + no2 + '">温度を設定</button></div>' +
+        '<div class="vc-row"><input type="text" placeholder="目的地（住所・施設名）" maxlength="200" data-vc-dest="' + no2 + '">' +
+        '<button type="button" class="auth-btn" data-vc="navigation" data-vc-booking="' + no2 + '">目的地を転送</button></div>' +
+        '<p class="ins-upload-msg" data-vc-msg="' + no2 + '"></p>' +
+        '<p class="fineprint">操作はご利用時間内のみ有効です。反映まで少し時間がかかる場合があります。</p>' +
+        "</div></section>";
+    }
+
     /* 延長のご案内（利用中のみ表示。予約申し込み〜キー送付の段階と返却完了後は出さない） */
     if (b.status === "in_use") {
       h += '<section class="blk"><p class="slabel">Extension — 延長のご案内</p><div class="card">' +
@@ -347,12 +370,74 @@
     });
   }
 
+  /* 車両コントロールの配線（利用中の予約だけ描画される）。
+     コマンド送信後は結果をポーリングしてメッセージ欄に出す。 */
+  var VC_LABELS = {
+    climate_on: "エアコンON", climate_off: "エアコンOFF",
+    set_temp: "温度設定", lock: "施錠", unlock: "解錠",
+    navigation: "目的地転送"
+  };
+  function wireVehicleControls(bookings) {
+    (bookings || []).forEach(function (b) {
+      if (b.status !== "in_use") return;
+      var msg = document.querySelector('[data-vc-msg="' + b.bookingNo + '"]');
+      var btns = document.querySelectorAll('[data-vc-booking="' + b.bookingNo + '"]');
+      Array.prototype.forEach.call(btns, function (btn) {
+        btn.addEventListener("click", function () {
+          var cmd = btn.getAttribute("data-vc");
+          var params = {};
+          if (cmd === "set_temp") {
+            var sel = document.querySelector('[data-vc-temp="' + b.bookingNo + '"]');
+            params.tempC = sel ? Number(sel.value) : 22;
+          }
+          if (cmd === "navigation") {
+            var inp = document.querySelector('[data-vc-dest="' + b.bookingNo + '"]');
+            params.destination = inp ? inp.value.trim() : "";
+            if (!params.destination) {
+              if (msg) msg.textContent = "目的地を入力してください。";
+              return;
+            }
+          }
+          Array.prototype.forEach.call(btns, function (x) { x.disabled = true; });
+          if (msg) msg.textContent = (VC_LABELS[cmd] || cmd) + "を送信中…";
+          C.vehicleCommand(b.bookingNo, cmd, params).then(function (data) {
+            var tries = 0;
+            (function poll() {
+              tries++;
+              C.vehicleCommandStatus(b.bookingNo, data.id).then(function (st) {
+                if (st.status === "done") {
+                  if (msg) msg.textContent = (VC_LABELS[cmd] || cmd) + "が完了しました。";
+                  Array.prototype.forEach.call(btns, function (x) { x.disabled = false; });
+                } else if (st.status === "failed" || st.status === "expired") {
+                  if (msg) msg.textContent = "実行できませんでした。少し待って、もう一度お試しください。";
+                  Array.prototype.forEach.call(btns, function (x) { x.disabled = false; });
+                } else if (tries < 30) {
+                  setTimeout(poll, 3000);
+                } else {
+                  if (msg) msg.textContent = "反映に時間がかかっています。車両側でご確認ください。";
+                  Array.prototype.forEach.call(btns, function (x) { x.disabled = false; });
+                }
+              }).catch(function () {
+                if (tries < 30) setTimeout(poll, 3000);
+                else Array.prototype.forEach.call(btns, function (x) { x.disabled = false; });
+              });
+            })();
+          }).catch(function (e) {
+            if (msg) msg.textContent = C.friendlyError(e);
+            Array.prototype.forEach.call(btns, function (x) { x.disabled = false; });
+          });
+        });
+      });
+    });
+  }
+
   /* 予約一覧の描画と各種配線をまとめて行う */
   function renderAll(userName, bookings) {
     renderBookings(userName, bookings);
     wireInsuranceUploads(bookings);
     wirePaymentButtons(bookings);
     wireStepCells(bookings);
+    wireVehicleControls(bookings);
     refreshInsuranceStatuses(bookings);
   }
 
