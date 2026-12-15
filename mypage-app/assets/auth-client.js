@@ -279,6 +279,19 @@ window.AmpAuthClient = (function () {
     paymentStatus: function (bookingNo) {
       return api("/api/bookings/" + encodeURIComponent(bookingNo) + "/payment-status");
     },
+    /* 車両コントロール（利用中のみ。コマンドはキューに積まれ、
+       実行結果は vehicleCommandStatus でポーリングする） */
+    vehicleCommand: function (bookingNo, command, params) {
+      var body = { command: command };
+      if (params) { for (var k in params) body[k] = params[k]; }
+      return api("/api/bookings/" + encodeURIComponent(bookingNo) + "/vehicle-command", {
+        method: "POST", body: body
+      });
+    },
+    vehicleCommandStatus: function (bookingNo, id) {
+      return api("/api/bookings/" + encodeURIComponent(bookingNo) +
+        "/vehicle-command/" + encodeURIComponent(id));
+    },
     friendlyError: friendlyError
   };
 })();
