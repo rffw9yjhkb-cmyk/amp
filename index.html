@@ -8,7 +8,7 @@
 <style>
   :root{
     --bg:#0B0B0B; --panel:#151515; --panel2:#101010;
-    --text:#F5F5F5; --sub:#999999; --faint:#666666;
+    --text:#FFFFFF; --sub:#BBBBBB; --faint:#8C8C8C;
     --line:#232323; --line2:#333333;
   }
   *{margin:0;padding:0;box-sizing:border-box}
@@ -91,8 +91,8 @@
   .step-row p{font-size:13px;color:var(--sub);max-width:560px}
 
   /* ===== Buttons ===== */
-  .btn-main{display:inline-block;border:1px solid var(--text);background:var(--text);color:#0B0B0B;
-    padding:16px 40px;font-size:12px;letter-spacing:.3em;text-transform:uppercase;cursor:pointer;transition:all .35s;font-family:inherit}
+  .btn-main{display:inline-block;border:1px solid var(--text);background:var(--text);color:#0B0B0B;font-weight:500;
+    padding:18px 44px;font-size:13px;letter-spacing:.3em;text-transform:uppercase;cursor:pointer;transition:all .35s;font-family:inherit}
   .btn-main:hover{background:transparent;color:var(--text)}
   .btn-ghost{display:inline-block;border:1px solid #4a4a4a;background:transparent;color:var(--text);
     padding:15px 32px;font-size:12px;letter-spacing:.3em;text-transform:uppercase;cursor:pointer;transition:all .35s;font-family:inherit}
@@ -121,13 +121,13 @@
     .progress .plabel{font-size:9px;letter-spacing:.04em;min-height:3.2em}
     label.flabel{letter-spacing:.12em}
   }
-  .progress div.on{color:var(--text)}
+  .progress div.on{color:var(--text);font-weight:500}
   .progress div.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:var(--text)}
   .pane{display:none}
   .pane.on{display:block;animation:viewin .5s ease both}
-  .pane h3{font-size:19px;font-weight:300;letter-spacing:.12em;margin-bottom:26px}
+  .pane h3{font-size:22px;font-weight:400;font-weight:300;letter-spacing:.12em;margin-bottom:26px}
   label.flabel{display:block;font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--sub);margin-bottom:10px}
-  select{width:100%;background:transparent;color:var(--text);border:1px solid var(--line2);border-radius:0;padding:14px;font-size:15px;font-family:inherit;font-weight:300}
+  select{width:100%;background:#161616;color:var(--text);border:1px solid #4a4a4a;border-radius:0;padding:15px;font-size:16px;font-family:inherit;font-weight:300}
   input[type="date"]{width:100%;background:transparent;color:var(--text);border:1px solid var(--line2);border-radius:0;padding:14px;font-size:15px;font-family:inherit;font-weight:300;color-scheme:dark}
   .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
   @media(max-width:640px){.form-grid{grid-template-columns:1fr}}
@@ -141,7 +141,7 @@
   .cal-nav:disabled{opacity:.25;cursor:default}
   .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
   .cal-grid .dow{text-align:center;font-size:10px;letter-spacing:.2em;color:var(--faint);padding:6px 0}
-  .cal-day{background:transparent;border:none;color:var(--text);padding:11px 0;font-size:14px;font-weight:300;cursor:pointer;text-align:center;transition:background .25s;font-family:inherit;-webkit-tap-highlight-color:transparent}
+  .cal-day{background:transparent;border:none;color:var(--text);padding:12px 0;font-size:16px;font-weight:300;cursor:pointer;text-align:center;transition:background .25s;font-family:inherit;-webkit-tap-highlight-color:transparent}
   @media (hover:hover){.cal-day:hover:not(:disabled):not(.selected){background:#1c1c1c}}
   .cal-day:disabled{color:#3d3d3d;cursor:default}
   .cal-day.booked{color:#555;text-decoration:line-through;cursor:default}
@@ -156,15 +156,15 @@
 
   /* Plan options */
   .plan-opt{border:1px solid var(--line);background:transparent;padding:26px;margin-bottom:14px;cursor:pointer;transition:border-color .3s}
-  .ins-opt{border:1px solid var(--line);background:transparent;padding:16px 20px;margin-bottom:10px;cursor:pointer;font-size:14px;letter-spacing:.04em}
-  .ins-opt.selected{border-color:var(--text);background:var(--panel)}
+  .ins-opt{border:1px solid var(--line2);background:transparent;padding:18px 20px;margin-bottom:10px;cursor:pointer;font-size:16px;letter-spacing:.04em}
+  .ins-opt.selected{border-color:var(--text);background:#1A1A1A;box-shadow:inset 0 0 0 1px var(--text)}
   .ins-opt small{display:block;color:var(--faint);font-size:12px;margin-top:4px}
   .plan-opt:hover{border-color:#3d3d3d}
-  .plan-opt.selected{border-color:var(--text)}
+  .plan-opt.selected{border-color:var(--text);background:#1A1A1A;box-shadow:inset 0 0 0 1px var(--text)}
   .plan-opt.dim{opacity:.18}
   .plan-opt .p-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
-  .plan-opt .p-name{font-size:16px;font-weight:400;letter-spacing:.16em}
-  .plan-opt .p-price{font-size:14px;color:var(--sub);letter-spacing:.06em}
+  .plan-opt .p-name{font-size:18px;font-weight:400;letter-spacing:.16em}
+  .plan-opt .p-price{font-size:17px;color:var(--text);font-weight:400;letter-spacing:.06em}
   .badge{display:inline-block;font-size:9px;letter-spacing:.26em;text-transform:uppercase;border:1px solid #4a4a4a;color:#CCCCCC;padding:5px 10px;margin-left:10px;vertical-align:2px}
   .plan-opt ul{list-style:none;margin-top:14px}
   .plan-opt li{font-size:13px;color:var(--sub);padding:3px 0;letter-spacing:.03em}
@@ -217,7 +217,7 @@
   .confirm-title{text-align:center;font-size:19px;font-weight:300;letter-spacing:.2em;margin-bottom:8px}
   .confirm-sub{text-align:center;color:var(--sub);font-size:13px;margin-bottom:30px}
   dl.summary{border-top:1px solid var(--line)}
-  dl.summary .row{display:flex;justify-content:space-between;gap:16px;padding:15px 2px;border-bottom:1px solid var(--line);font-size:14px}
+  dl.summary .row{display:flex;justify-content:space-between;gap:16px;padding:16px 2px;border-bottom:1px solid var(--line);font-size:15px}
   dl.summary dt{color:var(--sub);font-size:11px;letter-spacing:.24em;text-transform:uppercase;padding-top:3px}
   dl.summary dd{font-weight:400;letter-spacing:.05em;text-align:right}
   dl.summary dt{white-space:nowrap;flex-shrink:0}
