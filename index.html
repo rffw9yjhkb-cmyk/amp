@@ -221,7 +221,7 @@
   dl.summary dt{color:var(--sub);font-size:11px;letter-spacing:.24em;text-transform:uppercase;padding-top:3px}
   dl.summary dd{font-weight:400;letter-spacing:.05em;text-align:right}
   dl.summary dt{white-space:nowrap;flex-shrink:0}
-  #id-date{white-space:nowrap}
+  #id-date,#sum-period{white-space:nowrap;font-size:12px;letter-spacing:0}
   #id-date{font-size:12px;letter-spacing:0}
   dl.summary .row.tot-row dt{color:var(--text)}
   dl.summary .row.tot-row dd{font-size:16px;font-weight:500}
@@ -1217,7 +1217,7 @@
     var end = new Date(start.getTime() + booking.dur * 3600000);
     function hm(d){ return d.getHours() + ":" + ("0" + d.getMinutes()).slice(-2); }
     /* 期間は開始〜終了の全期間を3行で表示する（ステップ2の Date 行と同じ形式） */
-    document.getElementById("sum-period").innerHTML = fmtDate(booking.date) + " " + booking.time + " 〜<br>" + fmtDate(ymd(end)) + " " + hm(end) + "<br>（" + booking.dur + "時間）";
+    document.getElementById("sum-period").innerHTML = "<span class=\"range-line\">" + fmtDate(booking.date) + " " + booking.time + "〜" + fmtDate(ymd(end)) + " " + hm(end) + "</span><span class=\"range-hours\">（" + booking.dur + "時間）</span>";
     document.getElementById("sum-coverage").textContent = booking.plan === "other" ? "ご加入の保険の内容に準じます" : (COVERAGE[booking.plan] || "—");
     document.getElementById("sum-fee").textContent = booking.plan === "other" ? "ご加入の保険により異なります" : (p ? feeTextFor(p) : "—");
     document.getElementById("sum-insurer").textContent = booking.insurer === "other" ? "その他のワンデー保険" : "PayPayほけん「あんしんドライブ」";
