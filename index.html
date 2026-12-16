@@ -151,6 +151,7 @@
   .cal-selected{font-size:13px;margin-top:14px;letter-spacing:.08em;line-height:1.9}
   .cal-selected .range-line{white-space:nowrap}
   .cal-selected .range-hours{font-size:11px;color:var(--sub)}
+  #range-summary b{border-bottom:none}
   .cal-selected b{font-weight:400;border-bottom:1px solid var(--text);padding-bottom:2px}
 
   /* Plan options */
@@ -907,7 +908,7 @@
     var s = startDateTime(), e = returnDateTime();
     if(!s || !e) return "";
     var hh = (typeof h === "number" && h > 0) ? h : booking.dur;
-    return "<span class=\"range-line\">" + fmtDate(ymd(s)) + " " + hmOf(s) + "〜" + fmtDate(ymd(e)) + " " + hmOf(e) + "</span><br><span class=\"range-hours\">（" + hh + "時間）</span>";
+    return "<span class=\"range-line\">" + fmtDate(ymd(s)) + " " + hmOf(s) + "〜" + fmtDate(ymd(e)) + " " + hmOf(e) + "</span>";
   }
   /* 開始日時＋利用時間から返却日時をセットする。
      初期表示（24時間）とドラフト復元でのみ使う。
@@ -952,7 +953,7 @@
     } else if(h >= 6 && h <= 168){
       var tEl2 = document.getElementById("bk-time");
       var parts = priceParts(calSelected, h, tEl2 ? tEl2.value : "10:00");
-      box.innerHTML = "選択中<br><b>" + fmtRangeHtml(h) + "</b><br>車両料金 ¥" + parts.total.toLocaleString() +
+      box.innerHTML = "選択中<br><b>" + fmtRangeHtml(h) + "</b><br>車両料金 ¥" + parts.total.toLocaleString() + "<span class=\"range-hours\">（" + h + "時間）</span>" +
         (parts.discount > 0 ? "<br>2日目以降20%OFF −¥" + parts.discount.toLocaleString() : "");
     } else {
       box.textContent = "";
