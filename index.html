@@ -652,6 +652,11 @@
         <p class="confirm-title">予約申し込みが完了しました</p>
         <p style="text-align:center;color:var(--sub);font-size:14px;line-height:1.9;margin-bottom:26px">アップロードいただいた画像の確認（認証）が完了しましたら、正式に予約確定となります。<br>確定のご連絡は、マイページでお送りします。</p>
         <p style="text-align:center;color:var(--sub);font-size:13px;line-height:1.9;margin-bottom:26px">InstagramのDMでもお知らせを受け取りたい方は、<b style="color:var(--text)">予約番号（Booking No.）を<a href="https://ig.me/m/tesla_model3.chuo" target="_blank" rel="noopener" style="color:var(--text);text-decoration:underline">InstagramのDM</a>でお送りください</b>。連携すると、予約確定やキー準備完了のお知らせをDMでも通知できます。</p>
+        <div style="text-align:center;margin:-8px 0 30px">
+          <p style="font-size:11px;letter-spacing:.3em;color:var(--sub)">BOOKING NO.</p>
+          <p id="cf-no-big" style="font-size:30px;font-weight:400;letter-spacing:.14em;margin:6px 0 14px">—</p>
+          <button class="btn-ghost" type="button" id="cf-copy-btn" onclick="copyBookingNo()">予約番号をコピー</button>
+        </div>
         <!-- 本人確認（支払い完了後に wizard-booking.js が表示する） -->
         <div id="cf-identity" style="display:none;margin-bottom:26px">
           <p id="cf-identity-text" style="text-align:center;color:var(--text);font-size:14px;line-height:1.9"></p>
@@ -909,6 +914,13 @@
   }
   /* 期間の3行表示（ステップ2の Date 行・ステップ3の期間行用）：
      1行目＝開始日時 〜、2行目＝返却日時、3行目＝（合計時間） */
+  function copyBookingNo(){
+    var t = document.getElementById("cf-no-big").textContent.trim();
+    var btn = document.getElementById("cf-copy-btn");
+    function done(){ btn.textContent = "コピーしました ✓"; setTimeout(function(){ btn.textContent = "予約番号をコピー"; }, 2000); }
+    if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(t).then(done).catch(done); }
+    else { var ta=document.createElement("textarea"); ta.value=t; document.body.appendChild(ta); ta.select(); try{document.execCommand("copy");}catch(e){} ta.remove(); done(); }
+  }
   function fmtRangeHtml(h){
     var s = startDateTime(), e = returnDateTime();
     if(!s || !e) return "";
@@ -1232,7 +1244,9 @@
     if(n === 5){
       var p = PLANS[booking.plan];
       var realNo = (window.AmpBooking && AmpBooking.getBookingRef) ? AmpBooking.getBookingRef() : null;
-      document.getElementById("cf-no").textContent = realNo || "AMP-2026-0001";
+      var noText = realNo || "AMP-2026-0001";
+      document.getElementById("cf-no").textContent = noText;
+      document.getElementById("cf-no-big").textContent = noText;
       document.getElementById("cf-date").textContent = fmtDate(booking.date);
       document.getElementById("cf-time").textContent = booking.time;
       document.getElementById("cf-dur").textContent = booking.dur + "時間";
