@@ -124,7 +124,12 @@
     var h = "";
 
     /* 予約内容 */
-    h += '<section class="blk"><p class="slabel">Reservation — 予約内容</p><div class="card"><dl class="summary">';
+    h += '<section class="blk"><p class="slabel">Reservation — 予約内容</p><div class="card">';
+    h += '<div style="text-align:center;margin-bottom:22px"><p style="font-size:11px;letter-spacing:.3em;color:var(--sub)">BOOKING NO.</p>' +
+         '<p style="font-size:28px;font-weight:400;letter-spacing:.14em;margin:6px 0 12px">' + esc(b.bookingNo) + '</p>' +
+         '<button type="button" class="auth-btn" data-copy-no="' + esc(b.bookingNo) + '">予約番号をコピー</button>' +
+         '<p class="fineprint" style="margin-top:12px">InstagramのDMでもお知らせを受け取りたい方は、予約番号を<a href="https://ig.me/m/tesla_model3.chuo" target="_blank" rel="noopener" style="text-decoration:underline">InstagramのDM</a>でお送りください。</p></div>';
+    h += '<dl class="summary">';
     h += '<div class="row"><dt>Date</dt><dd>' + esc(fmtDateJP(b.date)) + "</dd></div>";
     h += '<div class="row"><dt>Time</dt><dd>' + esc(b.startTime) + " 〜 " + esc(b.endTime) + "</dd></div>";
     h += '<div class="row"><dt>Plan</dt><dd>' + esc(b.planName) + "</dd></div>";
@@ -624,3 +629,12 @@
     }).catch(function () { showGate(); });
   });
 })();
+
+  document.addEventListener("click", function (e) {
+    var btn = e.target.closest ? e.target.closest("[data-copy-no]") : null;
+    if (!btn) return;
+    var t = btn.getAttribute("data-copy-no");
+    function done(){ btn.textContent = "コピーしました ✓"; setTimeout(function(){ btn.textContent = "予約番号をコピー"; }, 2000); }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done).catch(done);
+    else { var ta=document.createElement("textarea"); ta.value=t; document.body.appendChild(ta); ta.select(); try{document.execCommand("copy");}catch(err){} ta.remove(); done(); }
+  });
