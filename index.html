@@ -222,6 +222,8 @@
   dl.summary dd{font-weight:400;letter-spacing:.05em;text-align:right}
   dl.summary dt{white-space:nowrap;flex-shrink:0}
   #id-date,#sum-period{white-space:nowrap;font-size:12px;letter-spacing:0}
+  #sum-coverage{text-align:left;font-size:13px;letter-spacing:0;line-height:1.9}
+  .cov-line{display:block;white-space:nowrap}
   #id-date{font-size:12px;letter-spacing:0}
   dl.summary .row.tot-row dt{color:var(--text)}
   dl.summary .row.tot-row dd{font-size:16px;font-weight:500}
@@ -1203,9 +1205,9 @@
     goStep(3);
   }
   var COVERAGE = {
-    ote: "対人・対物：無制限／車両補償：なし",
-    kihon: "対人・対物：無制限／車両補償：上限300万円・免責15万円（単独事故は対象外）",
-    anshin: "対人・対物：無制限／車両補償：上限300万円・免責15万円（単独事故も対象）"
+    ote: "<span class=\"cov-line\">対人・対物：無制限</span><span class=\"cov-line\">車両補償　：なし</span>",
+    kihon: "<span class=\"cov-line\">対人・対物：無制限</span><span class=\"cov-line\">車両補償　：上限300万円・免責15万円</span><span class=\"cov-line\">（単独事故は対象外）</span>",
+    anshin: "<span class=\"cov-line\">対人・対物：無制限</span><span class=\"cov-line\">車両補償　：上限300万円・免責15万円</span><span class=\"cov-line\">（単独事故も対象）</span>"
   };
   /* 保険ステップ内の「あなたが選択した内容」欄を最新の選択で埋める */
   function fillInsSummary(){
@@ -1218,7 +1220,7 @@
     function hm(d){ return d.getHours() + ":" + ("0" + d.getMinutes()).slice(-2); }
     /* 期間は開始〜終了の全期間を3行で表示する（ステップ2の Date 行と同じ形式） */
     document.getElementById("sum-period").innerHTML = "<span class=\"range-line\">" + fmtDate(booking.date) + " " + booking.time + "〜" + fmtDate(ymd(end)) + " " + hm(end) + "</span><span class=\"range-hours\">（" + booking.dur + "時間）</span>";
-    document.getElementById("sum-coverage").textContent = booking.plan === "other" ? "ご加入の保険の内容に準じます" : (COVERAGE[booking.plan] || "—");
+    document.getElementById("sum-coverage").innerHTML = booking.plan === "other" ? "ご加入の保険の内容に準じます" : (COVERAGE[booking.plan] || "—");
     document.getElementById("sum-fee").textContent = booking.plan === "other" ? "ご加入の保険により異なります" : (p ? feeTextFor(p) : "—");
     document.getElementById("sum-insurer").textContent = booking.insurer === "other" ? "その他のワンデー保険" : "PayPayほけん「あんしんドライブ」";
   }
