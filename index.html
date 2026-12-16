@@ -221,7 +221,7 @@
   dl.summary dt{color:var(--sub);font-size:11px;letter-spacing:.24em;text-transform:uppercase;padding-top:3px}
   dl.summary dd{font-weight:400;letter-spacing:.05em;text-align:right}
   dl.summary dt{white-space:nowrap;flex-shrink:0}
-  #id-date,#sum-period{white-space:nowrap;font-size:12px;letter-spacing:0}
+  #id-date,#sum-period,#cf-date{white-space:nowrap;font-size:12px;letter-spacing:0}
   #sum-coverage{text-align:left;font-size:13px;letter-spacing:0;line-height:1.9}
   .cov-line{display:block;white-space:nowrap}
   #id-date{font-size:12px;letter-spacing:0}
@@ -671,10 +671,7 @@
         </div>
         <p class="fineprint" style="text-align:center">キーの送付まで、自動認識で対応しています🤖<br>何か問題があれば、InstagramのDMにてお急ぎご連絡ください。</p>
         <dl class="summary">
-          <div class="row"><dt>Booking No.</dt><dd id="cf-no">—</dd></div>
           <div class="row"><dt>Date</dt><dd id="cf-date">—</dd></div>
-          <div class="row"><dt>Start</dt><dd id="cf-time">—</dd></div>
-          <div class="row"><dt>Duration</dt><dd id="cf-dur">—</dd></div>
           <div class="row"><dt>Price</dt><dd id="cf-price">—</dd></div>
           <div class="row"><dt>Insurance</dt><dd id="cf-plan">—</dd></div>
           <div class="row"><dt>My Page</dt><dd id="cf-reg">—</dd></div>
@@ -1245,11 +1242,9 @@
       var p = PLANS[booking.plan];
       var realNo = (window.AmpBooking && AmpBooking.getBookingRef) ? AmpBooking.getBookingRef() : null;
       var noText = realNo || "AMP-2026-0001";
-      document.getElementById("cf-no").textContent = noText;
+      var cfNoEl=document.getElementById("cf-no"); if(cfNoEl) cfNoEl.textContent = noText;
       document.getElementById("cf-no-big").textContent = noText;
-      document.getElementById("cf-date").textContent = fmtDate(booking.date);
-      document.getElementById("cf-time").textContent = booking.time;
-      document.getElementById("cf-dur").textContent = booking.dur + "時間";
+      document.getElementById("cf-date").innerHTML = fmtRangeHtml() + "<span class=\"range-hours\">（" + booking.dur + "時間）</span>";
       document.getElementById("cf-price").textContent = booking.rate ? ("¥" + booking.rate.toLocaleString() + (booking.dur <= 24 ? "（" + durKindLabel() + "）" : "")) : "—";
       document.getElementById("cf-plan").textContent = booking.plan === "other" ? "その他のワンデー保険" : (p ? p.name : "—");
       var regs = [];
